@@ -1,0 +1,49 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Lendas de Eldoria - Configurações do servidor</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 2em auto; max-width: 620px; color: #201a14; }
+    h1 { font-size: 22px; }
+    fieldset { border: 1px solid #b9a68a; border-radius: 6px; padding: 1em 1.2em; }
+    label { display: block; margin: .8em 0 .2em; font-weight: 600; }
+    input[type=text], input[type=number] { width: 100%; box-sizing: border-box; padding: .45em; font: inherit; }
+    .row { display: flex; gap: 1em; }
+    .row > div { flex: 1; }
+    button { margin-top: 1.2em; padding: .55em 1.2em; font: inherit; cursor: pointer; }
+    #status { margin-top: 1em; min-height: 1.5em; }
+    .ok { color: #25662a; } .err { color: #a12323; }
+    code { background: #f2ede4; padding: .1em .3em; }
+  </style>
+</head>
+<body>
+  <h1>Lendas de Eldoria - configurações do servidor</h1>
+  <p>O jogo se conecta a um servidor WebSocket. Altere este endereço quando o
+     servidor estiver hospedado publicamente; não é preciso reconstruir a extensão.</p>
+  <fieldset>
+    <legend>Servidor multijogador</legend>
+    <label for="host">Host (sem esquema nem caminho)</label>
+    <input type="text" id="host" placeholder="localhost" autocomplete="off">
+    <div class="row">
+      <div>
+        <label for="port">Porta</label>
+        <input type="number" id="port" min="1" max="65535" value="8000">
+      </div>
+      <div>
+        <label for="protocol">Protocolo</label>
+        <select id="protocol">
+          <option value="ws">ws:// (teste local)</option>
+          <option value="wss">wss:// (público, TLS)</option>
+        </select>
+      </div>
+    </div>
+    <button id="save">Salvar configurações</button>
+    <div id="status"></div>
+  </fieldset>
+  <p>Padrão: <code>ws://localhost:8000</code>. Clique no ícone da extensão para jogar.
+     Se o servidor estiver em outra máquina, use <code>wss://</code> e conceda o
+     acesso ao site quando solicitado.</p>
+  <script src="options.js"></script>
+</body>
+</html>

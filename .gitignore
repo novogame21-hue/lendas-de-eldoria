@@ -1,0 +1,23 @@
+node_modules/
+backup/
+server/config_local.json
+*.log
+.DS_Store
+Thumbs.db
+
+# Arquivos temporários de teste/inspeção local
+documentation/*.png
+documentation/screen*.png
+documentation/ui*.png
+documentation/strings_*.txt
+documentation/cdp.js
+documentation/*probe*.js
+documentation/*test*.js
+documentation/*extension*.js
+documentation/*windows*.js
+documentation/*drive*.js
+documentation/*ui*.ps1
+documentation/*screenshot*.ps1
+documentation/*click*.ps1
+documentation/*activate*.ps1
+documentation/extract_strings.py

@@ -1,0 +1,270 @@
+/*
+ * Lendas de Eldoria - intro screen redesign (visual only).
+ * Game graphics, maps, controls, networking and server code are untouched.
+ */
+
+body.intro {
+    background: #080706;
+    overflow: hidden;
+}
+
+/* The medieval pixel-art scene is kept, but pushed into the background. */
+body.intro #eldoria-scene {
+    position: fixed;
+    inset: -4%;
+    z-index: 0;
+    pointer-events: none;
+    background: url('../img/common/lendas-de-eldoria.png') no-repeat center top / cover;
+    filter: blur(3px) brightness(0.42) saturate(0.85);
+    transform: scale(1.05);
+}
+
+body.intro #intro {
+    position: relative;
+    z-index: 1;
+}
+
+/* Small, separate crest at the top centre. */
+body.intro #eldoria-brand {
+    position: fixed;
+    top: 3vh;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 6;
+    pointer-events: none;
+}
+
+body.intro #eldoria-logo {
+    display: block;
+    width: clamp(80px, 12vh, 138px);
+    height: auto;
+    margin: 0 auto;
+    border: 1px solid rgba(226, 183, 96, 0.75);
+    border-radius: 6px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.8), 0 0 18px rgba(226, 183, 96, 0.18);
+}
+
+body.intro #eldoria-slogan {
+    margin: 8px 0 0;
+    color: #f0d69a;
+    font-family: 'GraphicPixel', sans-serif;
+    font-size: clamp(11px, 1.25vw, 17px);
+    letter-spacing: 0.1em;
+    text-shadow: 0 2px 6px #000;
+}
+
+/* Hide the original sprite logo and the old promotional links in the intro. */
+body.intro #logo,
+body.intro #logosparks,
+body.intro #moztab,
+body.intro #sharing,
+body.intro #about,
+body.intro #credits {
+    display: none !important;
+}
+
+/* Elegant central panel. */
+body.intro #parchment {
+    position: fixed;
+    top: 57%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(660px, 92vw);
+    height: auto !important;
+    min-height: 0;
+    margin: 0 !important;
+    padding: 16px 20px 20px;
+    box-sizing: border-box;
+    background: rgba(16, 12, 10, 0.86);
+    border: 2px solid #c9a45c;
+    border-radius: 8px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85), inset 0 0 30px rgba(0, 0, 0, 0.6);
+    font-size: clamp(11px, 1.3vw, 18px);
+    z-index: 30;
+}
+
+body.intro #parchment::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 1px solid rgba(226, 183, 96, 0.35);
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+body.intro #parchment > .parchment-middle > article {
+    display: none !important;
+}
+body.intro #parchment.createcharacter #createcharacter,
+body.intro #parchment.loadcharacter #loadcharacter,
+body.intro #parchment.confirmation #confirmation,
+body.intro #parchment.error #error {
+    display: block !important;
+}
+
+body.intro #createcharacter,
+body.intro #loadcharacter,
+body.intro #confirmation,
+body.intro #error {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    transform: none !important;
+    text-align: center;
+}
+
+body.intro .parchment-left,
+body.intro .parchment-right {
+    display: none;
+}
+
+body.intro .parchment-middle {
+    background: none;
+    display: block;
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    margin-left: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+}
+
+body.intro #createcharacter h1,
+body.intro #loadcharacter h1,
+body.intro #confirmation h1,
+body.intro #error h1 {
+    margin: 0 0 8px;
+    color: #e9c87f;
+    font-size: 1em;
+    line-height: 1.3;
+    text-shadow: 0 2px 4px #000;
+}
+
+body.intro #createcharacter .left-ornament,
+body.intro #createcharacter .right-ornament,
+body.intro #loadcharacter .left-ornament,
+body.intro #loadcharacter .right-ornament,
+body.intro #confirmation .left-ornament,
+body.intro #confirmation .right-ornament,
+body.intro #character {
+    display: none;
+}
+
+/* Real server state indicator. */
+body.intro #eldoria-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px auto 10px;
+    padding: 4px 12px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(226, 183, 96, 0.25);
+    color: #d8c39a;
+    font-size: 0.78em;
+}
+
+body.intro #eldoria-status .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #d0604f;
+    box-shadow: 0 0 8px #d0604f;
+}
+
+body.intro #eldoria-status.online .dot {
+    background: #69d07f;
+    box-shadow: 0 0 8px #69d07f;
+}
+
+body.intro #parchment input {
+    display: block;
+    position: static;
+    margin: 6px auto 12px;
+    width: min(320px, 76%);
+    padding: 8px 10px;
+    box-sizing: border-box;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #c9a45c;
+    border-radius: 3px;
+    font-size: 1.05em;
+    text-align: center;
+}
+
+/* Portuguese call to action replacing the old PLAY sprite. */
+body.intro .play,
+body.intro .delete {
+    display: block;
+    position: relative;
+    width: 240px;
+    height: 48px;
+    max-width: 80%;
+    margin: 4px auto 0;
+}
+
+body.intro .play div,
+body.intro .delete {
+    background-image: none !important;
+    background: linear-gradient(#d9b46b, #a9792f) !important;
+    border: 1px solid #f0d69a;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+    transform: none !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+body.intro .play div::after {
+    content: 'JOGAR AGORA';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2a1a0c;
+    font-family: 'GraphicPixel', sans-serif;
+    font-size: clamp(14px, 1.5vw, 19px);
+    letter-spacing: 0.06em;
+}
+
+body.intro #create-new,
+body.intro #cancel,
+body.intro #confirmation p,
+body.intro #error p {
+    color: #e9c87f;
+    text-shadow: 0 2px 4px #000;
+    cursor: pointer;
+}
+
+/* Discreet attribution footer. */
+body.intro #eldoria-footer {
+    position: fixed;
+    left: 50%;
+    bottom: 6px;
+    transform: translateX(-50%);
+    width: min(94vw, 900px);
+    text-align: center;
+    color: rgba(235, 214, 170, 0.65);
+    font-size: clamp(8px, 0.8vw, 11px);
+    text-shadow: 0 1px 3px #000;
+    z-index: 6;
+    pointer-events: none;
+}
+
+@media (max-height: 720px) {
+    body.intro #eldoria-logo { width: clamp(64px, 10vh, 96px); }
+    body.intro #eldoria-brand { top: 1.5vh; }
+    body.intro #parchment { top: 60%; transform: translate(-50%, -50%) scale(0.88); }
+}
+
+@media (max-width: 700px) {
+    body.intro #parchment { width: 96vw; padding: 12px 12px 14px; }
+    body.intro #eldoria-slogan { font-size: 11px; }
+}

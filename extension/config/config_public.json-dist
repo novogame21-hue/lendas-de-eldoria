@@ -1,0 +1,6 @@
+{
+    "host": "SEU-SERVICO.onrender.com",
+    "port": 443,
+    "dispatcher": false,
+    "secure": true
+}
