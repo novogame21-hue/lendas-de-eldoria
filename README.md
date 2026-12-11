@@ -19,9 +19,9 @@ npm install
 npm start
 ```
 
-Local: `ws://localhost:8000`. Variável `PORT` substitui a porta (usada automaticamente no Render). Endpoints: `/health` (disponibilidade) e `/status` (população por mundo).
+**Servidor público (padrão da extensão):** `wss://lendas-de-eldoria-9ahj.onrender.com:443`. Verificação: `https://lendas-de-eldoria-9ahj.onrender.com/health`.
 
-Implantação no Render: consulte `server/README-Render.md`. O cliente deve usar `wss://<host>:443` quando hospedado.
+Para executar localmente, use `ws://localhost:8000`. A variável `PORT` substitui a porta (definida automaticamente no Render). Endpoints: `/health` (disponibilidade) e `/status` (população por mundo). Consulte `server/README-Render.md` para detalhes da implantação.
 
 ## Créditos e licenças
 

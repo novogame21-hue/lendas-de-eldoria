@@ -13,7 +13,7 @@
 O Render encerra TLS no balanceador e encaminha para o container em `PORT` com WebSocket comum. Portanto:
 
 - O servidor **não precisa** de certificado próprio nem de WSS interno.
-- O cliente deve usar `wss://<host>:443/` quando o serviço estiver no Render.
+- O cliente deve usar `wss://<host>:443/`. Endereço publicado: `wss://lendas-de-eldoria-9ahj.onrender.com:443/`.
 - `PORT` é definido automaticamente pelo Render; `server/js/main.js` já o utiliza.
 - O servidor escuta em `0.0.0.0`, necessário para receber tráfego do balanceador.
 - `healthCheckPath: /health` está configurado em `render.yaml`.
@@ -59,4 +59,5 @@ Não existe banco de dados: o projeto original nunca persistiu estado de mundo n
 3. O processo do servidor é único; executar mais de uma instância no Render criaria mundos independentes, sem compartilhar jogadores entre eles (o cliente precisa apontar para uma única URL).
 4. Sem banco de dados, reinícios reiniciam o mundo. Isso é comportamento original do BrowserQuest, não uma regressão.
 5. Avisos não bloqueantes já conhecidos: alguns sprites não geram silhueta e um arquivo de música MP3 opcional não existe no repositório original.
-6. Não foi contratada hospedagem nem publicado o projeto; o computador local não deve ser usado como servidor público.
+6. O servidor foi publicado no Render no plano gratuito; nenhum serviço pago foi contratado. O computador local não é usado como servidor público.
+7. Como o plano gratuito suspende por inatividade, o primeiro acesso após um período parado pode levar alguns segundos; a reconexão automática trata falhas transitórias, mas a primeira conexão ainda depende do tempo de inicialização do Render.

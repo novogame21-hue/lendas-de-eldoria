@@ -21,9 +21,19 @@ O Chrome removeu a opção `--load-extension` da linha de comando. Instale pelo 
 
 Após alterar arquivos da extensão, clique no botão **Atualizar** (recarregar) no cartão da extensão em `chrome://extensions` e recarregue a aba do jogo.
 
-## Teste local no Windows
+## Servidor público (padrão)
 
-Execute `TESTAR.bat` na raiz do projeto. Ele instala dependências, inicia o servidor na porta 8000 e abre o jogo. Verificação rápida: `http://localhost:8000/status` deve responder `[0]` (ou a contagem de jogadores).
+O cliente já vem configurado para o servidor hospedado no Render:
+
+- Host: `lendas-de-eldoria-9ahj.onrender.com`
+- Porta: `443`
+- Protocolo: `wss://` (`secure: true`)
+
+Verificação: `https://lendas-de-eldoria-9ahj.onrender.com/health` responde HTTP 200 com `{"ok":true,...}`. O plano gratuito pode suspender o serviço por inatividade; nesse caso a extensão exibe a mensagem de reconexão e tenta novamente com backoff de 1s a 10s, restaurando o personagem após a conexão.
+
+## Teste local no Windows (opcional)
+
+Execute `TESTAR.bat` na raiz do projeto apenas se quiser um servidor local. Ele instala dependências, inicia o servidor na porta 8000 e abre o jogo. Verificação rápida: `http://localhost:8000/status` deve responder `[0]` (ou a contagem de jogadores). Para voltar ao servidor público, use a página de opções da extensão.
 
 ## Servidor
 
@@ -33,9 +43,9 @@ npm install
 npm start
 ```
 
-Configuração: `server/config.json` (padrão) ou `server/config_local.json` (override local). Em hospedagem (Render/Koyeb), a variável `PORT` substitui a porta do arquivo de configuração. O endpoint `/status` serve como health check.
+Configuração: `server/config.json` (padrão) ou `server/config_local.json` (override local). Em hospedagem (Render/Koyeb), a variável `PORT` substitui a porta do arquivo de configuração. Endpoints: `/health` (disponibilidade) e `/status` (formato original, por mundo).
 
-O endereço do servidor no cliente pode ser alterado sem reconstruir a extensão: abra a página de opções da extensão (clique direito no ícone → Opções) e informe host, porta e protocolo (`ws://` local, `wss://` público).
+O endereço do servidor no cliente pode ser alterado sem reconstruir a extensão: abra a página de opções da extensão (clique direito no ícone → Opções) e informe host, porta e protocolo (`ws://` local, `wss://` público). O padrão é `wss://lendas-de-eldoria-9ahj.onrender.com:443`.
 
 ## Tradução e identidade
 

@@ -1,6 +1,6 @@
 {
-    "host": "localhost",
-    "port": 8000,
+    "host": "lendas-de-eldoria-9ahj.onrender.com",
+    "port": 443,
     "dispatcher": false,
-    "secure": false
+    "secure": true
 }

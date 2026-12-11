@@ -24,24 +24,24 @@
   <fieldset>
     <legend>Servidor multijogador</legend>
     <label for="host">Host (sem esquema nem caminho)</label>
-    <input type="text" id="host" placeholder="localhost" autocomplete="off">
+    <input type="text" id="host" value="lendas-de-eldoria-9ahj.onrender.com" placeholder="lendas-de-eldoria-9ahj.onrender.com" autocomplete="off">
     <div class="row">
       <div>
         <label for="port">Porta</label>
-        <input type="number" id="port" min="1" max="65535" value="8000">
+        <input type="number" id="port" min="1" max="65535" value="443">
       </div>
       <div>
         <label for="protocol">Protocolo</label>
         <select id="protocol">
           <option value="ws">ws:// (teste local)</option>
-          <option value="wss">wss:// (público, TLS)</option>
+          <option value="wss" selected>wss:// (público, TLS)</option>
         </select>
       </div>
     </div>
     <button id="save">Salvar configurações</button>
     <div id="status"></div>
   </fieldset>
-  <p>Padrão: <code>ws://localhost:8000</code>. Clique no ícone da extensão para jogar.
+  <p>Padrão: <code>wss://lendas-de-eldoria-9ahj.onrender.com:443</code>. Clique no ícone da extensão para jogar.
      Se o servidor estiver em outra máquina, use <code>wss://</code> e conceda o
      acesso ao site quando solicitado.</p>
   <script src="options.js"></script>

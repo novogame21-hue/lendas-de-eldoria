@@ -38,7 +38,9 @@
     (function showServerState() {
         var el = document.getElementById('eldoria-status');
         if (!el) { return; }
-        var cfg = window.BQ_SERVER_CONFIG || { host: 'localhost', port: 8000, secure: false };
+        var cfg = window.BQ_SERVER_CONFIG || {
+            host: 'lendas-de-eldoria-9ahj.onrender.com', port: 443, secure: true, dispatcher: false
+        };
         var label = el.querySelector('.label'),
             url = (cfg.secure ? 'wss://' : 'ws://') + cfg.host + ':' + cfg.port + '/',
             done = false,

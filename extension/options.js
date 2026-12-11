@@ -1,6 +1,11 @@
 ﻿'use strict';
 
-const DEFAULT_SERVER = { host: 'localhost', port: 8000, secure: false, dispatcher: false };
+const DEFAULT_SERVER = {
+  host: 'lendas-de-eldoria-9ahj.onrender.com',
+  port: 443,
+  secure: true,
+  dispatcher: false
+};
 
 const $ = (id) => document.getElementById(id);
 
