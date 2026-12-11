@@ -64,6 +64,8 @@ O servidor usa `PORT` (definido automaticamente no Render), escuta em `0.0.0.0` 
 
 Um backup completo da versão funcional está em `backup/funcional-20261211/` e `backup/funcional-20261211.zip`.
 
+Relatório da validação com o servidor público e dois jogadores: `documentation/RELATORIO_TESTE_RENDER.md`.
+
 ## Resultados do teste visível no Google Chrome
 
 Realizado em 11/12/2026 no Chrome 158 (instância visível do usuário):
