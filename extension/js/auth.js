@@ -84,6 +84,10 @@
         try { stored.achievements.unlocked = JSON.parse(c.client_achievements || '[]'); }
         catch (e) { stored.achievements.unlocked = []; }
         localStorage.data = JSON.stringify(stored);
+        var nameEl = document.getElementById('playername'),
+            imageEl = document.getElementById('playerimage');
+        if (nameEl) { nameEl.textContent = stored.player.name || ''; }
+        if (imageEl) { imageEl.src = stored.player.image || ''; }
         hide();
         // Reload so the original character-loading screen is initialised with
         // the server-provided data and its play button becomes active.

@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Painel administrativo de Lendas de Eldoria.
  *
  * A visibilidade é decidida pelo servidor (/api/me -> user.is_admin).
@@ -363,11 +363,11 @@
                 var p = selectedPlayer(); if (!p) { return; }
                 var r = await request('api/admin/players/' + p.id + '/attributes');
                 document.getElementById('adm-attr-result').innerHTML =
-                    '<p><strong>Poder de combate:</strong> ' + esc(r.attributes.power_combat) + '</p>' +
+                    '<p><strong>Poder de combate:</strong> ' + escapeHtml(r.attributes.power_combat) + '</p>' +
                     '<p>' + Object.keys(r.attributes).filter(k => k !== 'power_combat').map(function (k) {
-                        return esc(k) + ': ' + esc(r.attributes[k]);
+                        return escapeHtml(k) + ': ' + escapeHtml(r.attributes[k]);
                     }).join(' · ') + '</p>' +
-                    '<p>Bônus admin: ' + esc(JSON.stringify(r.admin_bonuses)) + '</p>';
+                    '<p>Bônus admin: ' + escapeHtml(JSON.stringify(r.admin_bonuses)) + '</p>';
             };
             var post = function (body, route) {
                 var p = selectedPlayer(); if (!p) { return; }
