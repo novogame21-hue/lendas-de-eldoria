@@ -14,7 +14,7 @@
   "dependencies": {
     "@electric-sql/pglite": "^0.3.11",
     "bcryptjs": "^3.0.2",
-    "pg": "^8.16.3",
+    "pg": "^8.23.1",
     "underscore": "^1.13.7",
     "ws": "^8.18.0"
   }
