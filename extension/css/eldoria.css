@@ -244,7 +244,11 @@ body.intro #error p {
 }
 
 /* Discreet attribution footer. */
-body.game #eldoria-footer { display: none !important; }
+body.game #eldoria-footer,
+body.game #parchment,
+body.game #eldoria-auth,
+body.game #admin-panel,
+body.game #eldoria-brand { display: none !important; }
 body.intro #eldoria-footer {
     position: fixed;
     left: 50%;
