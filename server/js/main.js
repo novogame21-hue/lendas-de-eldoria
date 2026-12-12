@@ -3,6 +3,7 @@ var fs = require('fs'),
     path = require('path'),
     Metrics = require('./metrics'),
     Auth = require('../auth'),
+    Admin = require('../admin'),
     Persistence = require('../persistence');
 
 
@@ -114,6 +115,27 @@ function main(config) {
         metrics.updateWorldDistribution(getWorldDistribution(worlds));
     };
 
+    /* Admin changes are applied to online characters as well as to the database. */
+    Admin.setOnlinePlayerUpdater(function(userId, patch) {
+        _.each(worlds, function(world) {
+            _.each(world.players, function(player) {
+                if(!player.account || String(player.account.id) !== String(userId)) { return; }
+                if(patch.name) { player.name = patch.name; }
+                if(patch.armor) { player.equipArmor(patch.armor); }
+                if(patch.weapon) { player.equipWeapon(patch.weapon); }
+                if(patch.hit_points) { player.hitPoints = Math.min(patch.hit_points, player.maxHitPoints || patch.hit_points); }
+                if(patch.x !== undefined && patch.y !== undefined &&
+                   world.isValidPosition(patch.x, patch.y)) {
+                    player.setPosition(patch.x, patch.y);
+                }
+                if(patch.armor || patch.weapon) {
+                    player.broadcast(player.equip(player.armor));
+                }
+            });
+        });
+    });
+    log.info('Módulos administrativos: ' + Admin.listModules().join(', '));
+
     _.each(_.range(config.nb_worlds), function(i) {
         var world = new WorldServer('world'+ (i+1), config.nb_players_per_world, server);
         world.run(config.map_filepath);
@@ -190,6 +212,8 @@ getConfigFile(defaultConfigPath, function(defaultConfig) {
             return;
         }
         require('../db').init().then(function() {
+            return require('../admin').bootstrapFromEnv();
+        }).then(function() {
             main(config);
         }).catch(function(e) {
             console.error('Database initialization failed: ' + e.message);

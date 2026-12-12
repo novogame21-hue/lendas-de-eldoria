@@ -1,0 +1,287 @@
+/*
+ * Administrative modules for Lendas de Eldoria.
+ *
+ * Every endpoint validates the session AND the administrator flag on the
+ * server. The extension is never trusted. New features should add a module via
+ * registerModule() and expose its controls in the client panel at the same
+ * time; nothing about future mechanics is enabled here.
+ */
+'use strict';
+
+const db = require('./db');
+const Auth = require('./auth');
+const Types = require('./shared/js/gametypes');
+const Utils = require('./js/utils');
+const Formulas = require('./js/formulas');
+const Properties = require('./js/properties');
+const map = require('./maps/world_server.json');
+
+const modules = [];
+let onlinePlayerUpdater = null;
+
+function registerModule(module) {
+    modules.push(module);
+}
+
+function setOnlinePlayerUpdater(fn) {
+    onlinePlayerUpdater = fn;
+}
+
+function fail(status, message) {
+    return { status, body: { ok: false, mensagem: message } };
+}
+
+function ok(body) {
+    return { status: 200, body: Object.assign({ ok: true }, body || {}) };
+}
+
+async function requireAdmin(meta) {
+    if (!meta || !meta.token) { return null; }
+    const user = await Auth.validateToken(meta.token);
+    if (!user || !user.is_admin) { return null; }
+    return user;
+}
+
+async function getCharacter(userId) {
+    const r = await db.query('SELECT * FROM player_data WHERE user_id = $1', [userId]);
+    return r.rows[0] || null;
+}
+
+async function ensureCharacter(userId) {
+    await db.query('INSERT INTO player_data(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING', [userId]);
+}
+
+async function markGenerated(userId, fields) {
+    const row = await getCharacter(userId);
+    if (!row) { return; }
+    const current = typeof row.admin_generated === 'object'
+        ? row.admin_generated || {}
+        : JSON.parse(row.admin_generated || '{}');
+    fields.forEach((field) => { current[field] = true; });
+    await db.query('UPDATE player_data SET admin_generated = $2 WHERE user_id = $1',
+        [userId, JSON.stringify(current)]);
+}
+
+function validKind(kind, type) {
+    const n = Number(kind);
+    if (!Number.isInteger(n) || n <= 0 || !Types.Entities ||
+        Object.values(Types.Entities).indexOf(n) < 0) {
+        return false;
+    }
+    return type === 'armor' ? Types.isArmor(n) : Types.isWeapon(n);
+}
+
+function maxHp(armor) {
+    return Formulas.hp(Properties.getArmorLevel(armor));
+}
+
+function applyOnline(userId, patch) {
+    if (onlinePlayerUpdater) {
+        try { onlinePlayerUpdater(userId, patch); } catch (e) { /* log below */ }
+    }
+}
+
+async function audit(user, targetId, action, details, meta) {
+    await Auth.logAdminAction(user.id, targetId, action, details, meta && meta.ip);
+}
+
+/* --- Módulos existentes ------------------------------------------------- */
+
+registerModule({
+    id: 'players',
+    routes: [{
+        method: 'GET',
+        pattern: /^\/api\/admin\/players$/,
+        handler: async (ctx) => {
+            const r = await db.query(
+                `SELECT u.id, u.username, u.is_admin,
+                        p.character_name, p.hit_points, p.x, p.y, p.armor, p.weapon, p.admin_generated
+                 FROM users u LEFT JOIN player_data p ON p.user_id = u.id
+                 ORDER BY u.id LIMIT 200`
+            );
+            return ok({ players: r.rows });
+        }
+    }, {
+        method: 'GET',
+        pattern: /^\/api\/admin\/players\/(\d+)$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            const u = await Auth.getUserById(id);
+            if (!u) { return fail(404, 'Jogador não encontrado.'); }
+            return ok({ user: u, character: await getCharacter(id) });
+        }
+    }]
+});
+
+registerModule({
+    id: 'character',
+    routes: [{
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/character$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const patch = {};
+            if (ctx.body.name !== undefined) {
+                const name = Utils.sanitize(String(ctx.body.name)).substr(0, 20);
+                if (!name) { return fail(400, 'Nome inválido.'); }
+                patch.character_name = name;
+            }
+            if (ctx.body.hit_points !== undefined) {
+                const hp = Number(ctx.body.hit_points);
+                if (!Number.isInteger(hp) || hp < 1 || hp > 10000) {
+                    return fail(400, 'Vida deve ser um inteiro entre 1 e 10000.');
+                }
+                patch.hit_points = hp;
+            }
+            if (!Object.keys(patch).length) { return fail(400, 'Nenhum campo válido informado.'); }
+            const keys = Object.keys(patch);
+            await db.query(
+                `UPDATE player_data SET ${keys.map((k, i) => k + '=$' + (i + 1)).join(', ')}
+                 WHERE user_id = $${keys.length + 1}`,
+                keys.map((k) => patch[k]).concat([id])
+            );
+            await markGenerated(id, keys.filter((k) => k === 'hit_points'));
+            applyOnline(id, patch);
+            await audit(ctx.user, id, 'character.update', patch, ctx.meta);
+            return ok({ character: await getCharacter(id) });
+        }
+    }]
+});
+
+registerModule({
+    id: 'equipment',
+    routes: [{
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/equipment$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const patch = {};
+            if (ctx.body.armor !== undefined) {
+                if (!validKind(ctx.body.armor, 'armor')) { return fail(400, 'Armadura inválida.'); }
+                patch.armor = Number(ctx.body.armor);
+            }
+            if (ctx.body.weapon !== undefined) {
+                if (!validKind(ctx.body.weapon, 'weapon')) { return fail(400, 'Arma inválida.'); }
+                patch.weapon = Number(ctx.body.weapon);
+            }
+            if (!Object.keys(patch).length) { return fail(400, 'Nenhum equipamento válido informado.'); }
+            const keys = Object.keys(patch);
+            await db.query(
+                `UPDATE player_data SET ${keys.map((k, i) => k + '=$' + (i + 1)).join(', ')}
+                 WHERE user_id = $${keys.length + 1}`,
+                keys.map((k) => patch[k]).concat([id])
+            );
+            if (patch.armor) {
+                await db.query('UPDATE player_data SET hit_points = $2 WHERE user_id = $1',
+                    [id, maxHp(patch.armor)]);
+                patch.hit_points = maxHp(patch.armor);
+            }
+            await markGenerated(id, keys);
+            applyOnline(id, patch);
+            await audit(ctx.user, id, 'equipment.update', patch, ctx.meta);
+            return ok({ character: await getCharacter(id) });
+        }
+    }]
+});
+
+registerModule({
+    id: 'position',
+    routes: [{
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/position$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const x = Number(ctx.body.x), y = Number(ctx.body.y);
+            if (!Number.isInteger(x) || !Number.isInteger(y) ||
+                x < 0 || y < 0 || x >= map.width || y >= map.height) {
+                return fail(400, 'Posição fora do mapa.');
+            }
+            await db.query('UPDATE player_data SET x = $2, y = $3 WHERE user_id = $1', [id, x, y]);
+            await markGenerated(id, ['x', 'y']);
+            applyOnline(id, { x, y });
+            await audit(ctx.user, id, 'position.update', { x, y }, ctx.meta);
+            return ok({ character: await getCharacter(id) });
+        }
+    }]
+});
+
+registerModule({
+    id: 'session',
+    routes: [{
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/kick$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            const kicked = Auth.closeActiveConnection(id);
+            await audit(ctx.user, id, 'session.kick', { kicked }, ctx.meta);
+            return ok({ kicked });
+        }
+    }]
+});
+
+registerModule({
+    id: 'audit',
+    routes: [{
+        method: 'GET',
+        pattern: /^\/api\/admin\/audit$/,
+        handler: async (ctx) => {
+            const r = await db.query(
+                `SELECT a.id, a.action, a.details, a.target_id, a.ip, a.created_at, u.username AS admin
+                 FROM admin_actions a JOIN users u ON u.id = a.admin_id
+                 ORDER BY a.id DESC LIMIT 100`
+            );
+            return ok({ actions: r.rows });
+        }
+    }]
+});
+
+async function handle(method, path, body, meta) {
+    let user;
+    try { user = await requireAdmin(meta); }
+    catch (e) { return fail(500, 'Erro ao validar administrador.'); }
+    if (!user) { return fail(403, 'Acesso restrito a administradores.'); }
+
+    for (const module of modules) {
+        for (const route of module.routes) {
+            if (route.method !== method) { continue; }
+            const match = path.match(route.pattern);
+            if (!match) { continue; }
+            try {
+                return await route.handler({ method, path, body, meta, user, match });
+            } catch (e) {
+                console.error('[ERRO] Admin ' + module.id + ': ' + e.message);
+                return fail(500, 'Erro interno no módulo administrativo.');
+            }
+        }
+    }
+    return fail(404, 'Ação administrativa não encontrada.');
+}
+
+function listModules() {
+    return modules.map((m) => m.id);
+}
+
+/* Bootstrap seguro: define BOOTSTRAP_ADMIN_USERNAME no ambiente, reinicia o
+ * serviço e remove a variável depois. Nenhuma senha ou chave é versionada. */
+async function bootstrapFromEnv() {
+    const username = process.env.BOOTSTRAP_ADMIN_USERNAME;
+    if (!username) { return; }
+    const r = await db.query(
+        'UPDATE users SET is_admin = true WHERE lower(username) = lower($1) RETURNING username',
+        [username]
+    );
+    if (r.rows.length) {
+        console.log('[INFO] Administrador habilitado por variável de ambiente: ' + r.rows[0].username);
+    }
+}
+
+module.exports = {
+    handle, registerModule, setOnlinePlayerUpdater, listModules, bootstrapFromEnv
+};

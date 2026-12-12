@@ -66,6 +66,8 @@ Um backup completo da versão funcional está em `backup/funcional-20261211/` e 
 
 Relatório da validação com o servidor público e dois jogadores: `documentation/RELATORIO_TESTE_RENDER.md`.
 
+Para criar/habilitar uma conta de administrador, veja `documentation/PROMOVER_ADMIN.md`.
+
 ## Resultados do teste visível no Google Chrome
 
 Realizado em 11/12/2026 no Chrome 158 (instância visível do usuário):

@@ -231,7 +231,20 @@ Mozilla presents an HTML5 mini-MMORPG by Little Workshop http://www.littleworksh
 	            </div>
 	            <div class="parchment-right"></div>
 	        </section>
-        <footer id="eldoria-footer"><button type="button" id="auth-logout" hidden>Sair da conta</button> Baseado em BrowserQuest · Mozilla · Little Workshop · Código MPL 2.0 · Conteúdo CC-BY-SA 3.0</footer>
+        <footer id="eldoria-footer"><button type="button" id="admin-open" hidden>Painel administrativo</button> <button type="button" id="auth-logout" hidden>Sair da conta</button> Baseado em BrowserQuest · Mozilla · Little Workshop · Código MPL 2.0 · Conteúdo CC-BY-SA 3.0</footer>
+
+        <section id="admin-panel" class="hidden" aria-label="Painel administrativo">
+            <div class="admin-frame">
+                <div class="admin-header">
+                    <h2>Painel do Mestre do Jogo</h2>
+                    <button type="button" id="admin-close" class="admin-close">Fechar</button>
+                </div>
+                <p class="admin-note">Ações administrativas são registradas em auditoria. Itens alterados aqui são marcados como gerados por administração.</p>
+                <nav id="admin-tabs"></nav>
+                <div id="admin-content"></div>
+                <p id="admin-message" role="status"></p>
+            </div>
+        </section>
 </div>
 <div id="container">
 		    <div id="canvasborder">
@@ -353,6 +366,7 @@ Mozilla presents an HTML5 mini-MMORPG by Little Workshop http://www.littleworksh
         <!-- Manifest V3 forbids inline scripts: all logic lives in external files. -->
         <script src="js/extension-init.js"></script>
         <script src="js/auth.js"></script>
+        <script src="js/admin.js"></script>
         <script src="js/lib/log.js"></script>
         <!-- gametypes.js defines the global Types object used by many modules. -->
         <script src="js/lib/gametypes.js"></script>

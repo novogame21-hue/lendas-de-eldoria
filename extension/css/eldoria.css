@@ -380,3 +380,78 @@ body.intro #eldoria-footer #auth-logout {
 @media (max-width: 700px) {
     body.intro #eldoria-auth { width: 96vw; padding: 12px 12px 14px; }
 }
+
+/* Painel administrativo — visível somente para administradores. */
+body.intro #eldoria-footer #admin-open {
+    pointer-events: auto;
+    margin-right: 8px;
+    padding: 3px 8px;
+    border: 1px solid rgba(240, 207, 130, 0.7);
+    border-radius: 3px;
+    background: linear-gradient(#7c5a25, #4a3315);
+    color: #fff2cf;
+    font: inherit;
+    font-size: inherit;
+    cursor: pointer;
+}
+body.intro #admin-panel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(780px, 94vw);
+    max-height: 86vh;
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 16px 20px 20px;
+    background: rgba(14, 10, 8, 0.96);
+    border: 2px solid #e0b45f;
+    border-radius: 8px;
+    box-shadow: 0 14px 48px rgba(0, 0, 0, 0.9);
+    color: #f0dfb8;
+    font-family: Georgia, 'Times New Roman', serif;
+    z-index: 60;
+}
+body.intro #admin-panel.hidden { display: none !important; }
+body.intro #admin-panel .admin-header { display: flex; justify-content: space-between; align-items: center; }
+body.intro #admin-panel h2 { margin: 0; color: #e8c576; font-size: clamp(17px, 2vw, 25px); }
+body.intro #admin-panel .admin-note { margin: 6px 0 12px; font-size: 0.8em; color: rgba(235, 214, 170, 0.65); }
+body.intro #admin-panel #admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+body.intro #admin-panel #admin-tabs button,
+body.intro #admin-panel .admin-close {
+    padding: 6px 10px;
+    border: 1px solid rgba(201, 164, 92, 0.7);
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #e8c576;
+    font-family: inherit;
+    font-size: 0.85em;
+    cursor: pointer;
+}
+body.intro #admin-panel #admin-tabs button.active { background: #7c5a25; color: #fff2cf; }
+body.intro #admin-panel label { display: inline-block; margin: 6px 8px 4px 0; color: #d8b866; font-size: 0.9em; }
+body.intro #admin-panel input,
+body.intro #admin-panel select {
+    padding: 6px 8px;
+    border: 1px solid rgba(201, 164, 92, 0.6);
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #f6e7c1;
+    font-family: inherit;
+    font-size: 0.9em;
+}
+body.intro #admin-panel button.admin-action {
+    padding: 7px 14px;
+    border: 1px solid #f0cf82;
+    border-radius: 3px;
+    background: linear-gradient(#7c5a25, #4a3315);
+    color: #fff2cf;
+    font-family: inherit;
+    cursor: pointer;
+}
+body.intro #admin-panel table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
+body.intro #admin-panel th, body.intro #admin-panel td { padding: 5px 6px; border-bottom: 1px solid rgba(201, 164, 92, 0.25); text-align: left; }
+body.intro #admin-panel th { color: #d8b866; }
+body.intro #admin-panel .admin-badge { color: #ffcf70; font-size: 0.8em; }
+body.intro #admin-panel #admin-message { min-height: 1.2em; font-size: 0.85em; color: #9fd79b; }
+body.intro #admin-panel #admin-message.erro { color: #ff9b7a; }

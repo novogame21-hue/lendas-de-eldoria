@@ -57,7 +57,8 @@ async function getUserByUsername(username) {
 }
 
 async function getUserById(id) {
-    const r = await db.query('SELECT id, username, created_at, last_login_at FROM users WHERE id = $1', [id]);
+    const r = await db.query(
+        'SELECT id, username, created_at, last_login_at, is_admin FROM users WHERE id = $1', [id]);
     return r.rows[0] || null;
 }
 
@@ -73,7 +74,7 @@ async function createSession(userId) {
 async function validateToken(token) {
     if (!token || typeof token !== 'string' || token.length !== 64) { return null; }
     const r = await db.query(
-        `SELECT u.id, u.username FROM sessions s
+        `SELECT u.id, u.username, u.is_admin FROM sessions s
          JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = $1 AND s.expires_at > now()`,
         [db.hashToken(token)]
@@ -154,7 +155,7 @@ async function me(token) {
         status: 200,
         body: {
             ok: true,
-            user: { id: user.id, username: user.username },
+            user: { id: user.id, username: user.username, is_admin: !!user.is_admin },
             character: r.rows[0] || null
         }
     };
@@ -179,7 +180,28 @@ function clearActiveConnection(userId, connection) {
     }
 }
 
+async function logAdminAction(adminId, targetId, action, details, ip) {
+    await db.query(
+        `INSERT INTO admin_actions(admin_id, target_id, action, details, ip)
+         VALUES($1,$2,$3,$4,$5)`,
+        [adminId, targetId || null, action, JSON.stringify(details || {}), String(ip || '').slice(0, 200)]
+    );
+}
+
+function closeActiveConnection(userId) {
+    const connection = activeConnections.get(userId);
+    if (connection && typeof connection.close === 'function') {
+        try { connection.close('Desconectado por um administrador.'); } catch (e) { /* ignore */ }
+        activeConnections.delete(userId);
+        return true;
+    }
+    return false;
+}
+
 async function handleApi(method, path, body, meta) {
+    if (path.indexOf('/api/admin/') === 0) {
+        return require('./admin').handle(method, path, body, meta);
+    }
     if (path === '/api/register' && method === 'POST') { return register(body || {}); }
     if (path === '/api/login' && method === 'POST') { return login(body || {}, meta); }
     if (path === '/api/me') {
@@ -205,10 +227,13 @@ async function handleApi(method, path, body, meta) {
 module.exports = {
     init: db.init,
     validateToken,
+    getUserById,
     revokeSession,
     setActiveConnection,
     clearActiveConnection,
     handleApi,
+    logAdminAction,
+    closeActiveConnection,
     hashPassword: (password) => bcrypt.hash(password, 12),
     verifyPassword: (password, hash) => bcrypt.compare(password, hash)
 };

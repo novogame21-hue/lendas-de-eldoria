@@ -146,6 +146,7 @@
             }
             setToken(result.data.token);
             return api('api/me', {}, 'GET').then(function (meResult) {
+                if (meResult.data && meResult.data.user) { window.BQ_USER = meResult.data.user; }
                 if (meResult.data && meResult.data.character) {
                     var unlocked = [];
                     try { unlocked = JSON.parse(localStorage.data || '{}').achievements.unlocked || []; }
@@ -179,6 +180,7 @@
     if (logout) {
         logout.addEventListener('click', function () {
             api('api/logout', { token: token() }).catch(function () { }).then(function () {
+                window.BQ_USER = null;
                 setToken('');
                 try { localStorage.data = ''; } catch (e) { /* ignore */ }
                 window.location.reload();
@@ -191,6 +193,7 @@
         hide();
         api('api/me', {}, 'GET').then(function (result) {
             if (result.data && result.data.ok) {
+                if (result.data.user) { window.BQ_USER = result.data.user; }
                 applyCharacter(result.data);
             } else {
                 setToken('');
