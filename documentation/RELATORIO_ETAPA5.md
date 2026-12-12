@@ -39,3 +39,17 @@ Migrações não destrutivas adicionam `mana`, `attributes`, `admin_bonuses` e `
 Personagens novos e existentes, progressão por nível, equipar/desequipar com recálculo de poder, cálculo de combate, persistência após reinício, dois jogadores simultâneos, permissões administrativas, auditoria, proteção contra manipulação pelo cliente e aparência da interface.
 
 Não foi implementado loja, crafting, evolução de equipamentos, PvP nem alteração de mapas. Nenhum serviço pago foi contratado.
+
+## Validação final em produção
+
+- Combate real contra monstros dentro do mapa validado manualmente pelo responsável do projeto em 12/12/2026 (ataque, dano recebido, morte de monstro, coleta e XP).
+- Entrada no mapa validada com conta administrativa `evertonwap` e com conta comum.
+- Janela de atributos e inventário abertos dentro do mapa.
+- Persistência comprovada após reinício real do processo no Render: `/health` passou de `uptimeSeconds` 3106 para 1052, indicando nova instância.
+- Após o reinício, `/api/attributes` e `/api/character` retornaram os mesmos valores: poder 227, vida máxima 86, ataque físico 11, arma equipada e inventário preservados.
+- Contas `evertonwap` e `evertonwap2`, personagens, permissões e auditoria preservados.
+
+## Correção visual
+
+- Selo promocional da Mozilla (`#moztab`) removido do HTML e do CSS, sem espaços reservados.
+- Créditos obrigatórios do BrowserQuest mantidos no rodapé e nos metadados.
