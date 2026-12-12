@@ -13,6 +13,7 @@ var cls = require("./lib/class"),
     ChestArea = require('./chestarea'),
     Chest = require('./chest'),
     Messages = require('./message'),
+    Progression = require('../progression'),
     Properties = require("./properties"),
     Utils = require("./utils"),
     Types = require("../shared/js/gametypes");
@@ -543,6 +544,10 @@ module.exports = World = cls.Class.extend({
                     item = this.getDroppedItem(mob);
 
                 this.pushToPlayer(attacker, new Messages.Kill(mob));
+                if(attacker && attacker.type === "player") {
+                    Promise.resolve(Progression.awardKill(attacker, mob.kind))
+                        .catch(function(e) { log.error('XP: ' + e.message); });
+                }
                 this.pushToAdjacentGroups(mob.group, mob.despawn()); // Despawn must be enqueued before the item drop
                 if(item) {
                     this.pushToAdjacentGroups(mob.group, mob.drop(item));

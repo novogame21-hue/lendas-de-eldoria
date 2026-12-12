@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Lendas de Eldoria - intro screen redesign (visual only).
  * Game graphics, maps, controls, networking and server code are untouched.
  */
@@ -244,6 +244,7 @@ body.intro #error p {
 }
 
 /* Discreet attribution footer. */
+body.game #eldoria-footer { display: none !important; }
 body.intro #eldoria-footer {
     position: fixed;
     left: 50%;
@@ -459,3 +460,127 @@ body.intro #admin-panel th { color: #d8b866; }
 body.intro #admin-panel .admin-badge { color: #ffcf70; font-size: 0.8em; }
 body.intro #admin-panel #admin-message { min-height: 1.2em; font-size: 0.85em; color: #9fd79b; }
 body.intro #admin-panel #admin-message.erro { color: #ff9b7a; }
+
+/* Etapa 4 — progressão, introdução e inventário. */
+#level-badge {
+    color: #f0cf82;
+    font-family: Georgia, serif;
+    font-size: 12px;
+    text-shadow: 0 1px 3px #000;
+    margin-left: 6px;
+}
+#xpbar {
+    position: relative;
+    width: 120px;
+    height: 12px;
+    margin-left: 6px;
+    border: 1px solid #c9a45c;
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+}
+#xpfill { height: 100%; width: 0; background: linear-gradient(#f0d36a, #a97a1f); }
+#xptext {
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    font-size: 9px;
+    line-height: 12px;
+    color: #fff2cf;
+    text-shadow: 0 1px 2px #000;
+}
+.levelup-notice {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 16px;
+    border: 2px solid #f0cf82;
+    background: rgba(20, 12, 6, 0.92);
+    color: #ffe08a;
+    font-family: Georgia, serif;
+    font-size: 18px;
+    z-index: 50;
+}
+#inventorybutton { background-image: url('../img/1/chest.png'); background-size: 18px 18px; background-repeat: no-repeat; background-position: center; }
+#inventory-panel {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(760px, 94vw);
+    max-height: 86vh;
+    overflow: auto;
+    background: rgba(14, 10, 8, 0.96);
+    border: 2px solid #c9a45c;
+    border-radius: 8px;
+    padding: 16px 20px;
+    color: #f0dfb8;
+    font-family: Georgia, serif;
+    z-index: 400;
+}
+#inventory-panel.hidden, #story-intro.hidden { display: none !important; }
+.inv-header { display: flex; justify-content: space-between; align-items: center; }
+.inv-header h2 { margin: 0; color: #e8c576; font-size: 22px; }
+.inv-close, .inv-action {
+    padding: 6px 12px;
+    border: 1px solid #e0b45f;
+    border-radius: 3px;
+    background: linear-gradient(#7c5a25, #4a3315);
+    color: #fff2cf;
+    font-family: inherit;
+    cursor: pointer;
+}
+#inventory-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 5px;
+    margin: 14px 0;
+}
+.inv-slot {
+    position: relative;
+    aspect-ratio: 1;
+    border: 1px solid rgba(201, 164, 92, 0.5);
+    background: rgba(0, 0, 0, 0.5);
+    image-rendering: pixelated;
+}
+.inv-slot img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.inv-qty {
+    position: absolute; right: 2px; bottom: 2px;
+    color: #fff; font-size: 10px; text-shadow: 0 1px 2px #000;
+}
+.inv-name {
+    position: absolute; left: 0; right: 0; bottom: -1px;
+    font-size: 8px; text-align: center; overflow: hidden;
+    background: rgba(0,0,0,0.6);
+}
+#inventory-detail { min-height: 90px; border-top: 1px solid rgba(201,164,92,0.4); padding-top: 8px; font-size: 13px; }
+#inventory-detail h3 { margin: 2px 0 4px; }
+#inventory-message { min-height: 1.2em; color: #9fd79b; font-size: 12px; }
+#inventory-message.erro { color: #ff9b7a; }
+#story-intro {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(640px, 92vw);
+    background: rgba(14, 10, 8, 0.97);
+    border: 2px solid #c9a45c;
+    border-radius: 8px;
+    padding: 22px 26px;
+    color: #f0dfb8;
+    font-family: Georgia, serif;
+    z-index: 500;
+}
+.story-frame h2 { margin-top: 0; color: #e8c576; }
+.story-frame p { line-height: 1.5; font-size: 14px; }
+.story-frame button {
+    padding: 9px 16px;
+    border: 1px solid #f0cf82;
+    background: linear-gradient(#7c5a25, #4a3315);
+    color: #fff2cf;
+    font-family: inherit;
+    cursor: pointer;
+}
+@media (max-width: 700px) {
+    #inventory-grid { grid-template-columns: repeat(6, 1fr); }
+    #xpbar { width: 80px; }
+}

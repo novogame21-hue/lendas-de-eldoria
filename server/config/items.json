@@ -1,0 +1,40 @@
+{
+  "items": [
+    {"id":"sword1","name":"Espada de Ferro","category":"arma","kind":60,"rarity":"comum","stackable":false,"maxStack":1,"icon":"img/1/item-sword1.png","description":"Uma espada simples, comum entre os aventureiros de Eldoria.","attributes":{"dano":5},"level_required":1},
+    {"id":"sword2","name":"Espada de Aço","category":"arma","kind":61,"rarity":"comum","stackable":false,"maxStack":1,"icon":"img/1/item-sword2.png","description":"Lâmina bem temperada, mais resistente que a espada de ferro.","attributes":{"dano":8},"level_required":1},
+    {"id":"redsword","name":"Espada Vermelha","category":"arma","kind":62,"rarity":"incomum","stackable":false,"maxStack":1,"icon":"img/1/item-redsword.png","description":"Forjada com minério aquecido em brasas antigas.","attributes":{"dano":12},"level_required":5},
+    {"id":"bluesword","name":"Espada Azul","category":"arma","kind":66,"rarity":"raro","stackable":false,"maxStack":1,"icon":"img/1/item-bluesword.png","description":"Aço frio enquanto o cristal respira em seu interior.","attributes":{"dano":18},"level_required":10},
+    {"id":"goldensword","name":"Espada Dourada","category":"arma","kind":63,"rarity":"epico","stackable":false,"maxStack":1,"icon":"img/1/item-goldensword.png","description":"Relíquia dos guardiões do cristal primorial.","attributes":{"dano":28},"level_required":18},
+    {"id":"morningstar","name":"Estrela da Manhã","category":"arma","kind":64,"rarity":"incomum","stackable":false,"maxStack":1,"icon":"img/1/item-morningstar.png","description":"Arma pesada, temida nos campos de batalha.","attributes":{"dano":15},"level_required":8},
+    {"id":"axe","name":"Machado de Guerra","category":"arma","kind":65,"rarity":"comum","stackable":false,"maxStack":1,"icon":"img/1/item-axe.png","description":"Machado de cabo curto, favorito dos lenhadores.","attributes":{"dano":10},"level_required":3},
+
+    {"id":"clotharmor","name":"Armadura de Tecido","category":"armadura","kind":21,"rarity":"comum","stackable":false,"maxStack":1,"icon":"img/1/item-clotharmor.png","description":"Vestimenta leve que oferece proteção básica.","attributes":{"defesa":2},"level_required":1},
+    {"id":"leatherarmor","name":"Armadura de Couro","category":"armadura","kind":22,"rarity":"comum","stackable":false,"maxStack":1,"icon":"img/1/item-leatherarmor.png","description":"Couro curtido, flexível e resistente.","attributes":{"defesa":4},"level_required":3},
+    {"id":"mailarmor","name":"Cota de Malha","category":"armadura","kind":23,"rarity":"incomum","stackable":false,"maxStack":1,"icon":"img/1/item-mailarmor.png","description":"Anéis de ferro entrelaçados por mestres ferreiros.","attributes":{"defesa":8},"level_required":8},
+    {"id":"platearmor","name":"Armadura de Placa","category":"armadura","kind":24,"rarity":"raro","stackable":false,"maxStack":1,"icon":"img/1/item-platearmor.png","description":"Placas de aço que protegem dos golpes mais duros.","attributes":{"defesa":14},"level_required":12},
+    {"id":"redarmor","name":"Armadura Vermelha","category":"armadura","kind":25,"rarity":"epico","stackable":false,"maxStack":1,"icon":"img/1/item-redarmor.png","description":"Armadura dos antigos campeões de Eldoria.","attributes":{"defesa":22},"level_required":18},
+    {"id":"goldenarmor","name":"Armadura Dourada","category":"armadura","kind":26,"rarity":"lendario","stackable":false,"maxStack":1,"icon":"img/1/item-goldenarmor.png","description":"Dourada como o cristal em seu apogeu.","attributes":{"defesa":32},"level_required":25},
+
+    {"id":"flask","name":"Frasco de Cura","category":"consumivel","kind":35,"rarity":"comum","stackable":true,"maxStack":20,"icon":"img/1/item-flask.png","description":"Restaura 40 pontos de vida.","attributes":{"cura":40},"level_required":1},
+    {"id":"burger","name":"Pão Recheado","category":"consumivel","kind":36,"rarity":"comum","stackable":true,"maxStack":20,"icon":"img/1/item-burger.png","description":"Restaura 100 pontos de vida.","attributes":{"cura":100},"level_required":1},
+    {"id":"cake","name":"Bolo de Eldoria","category":"consumivel","kind":39,"rarity":"incomum","stackable":true,"maxStack":10,"icon":"img/1/item-cake.png","description":"Um bolo farto, raramente encontrado.","attributes":{"cura":120},"level_required":1},
+    {"id":"firepotion","name":"Poção de Fogo","category":"consumivel","kind":38,"rarity":"raro","stackable":true,"maxStack":10,"icon":"img/1/item-firepotion.png","description":"Envolve o guerreiro em chamas protetoras.","attributes":{"efeito":"fogo"},"level_required":5},
+
+    {"id":"madeira","name":"Madeira","category":"material","rarity":"comum","stackable":true,"maxStack":99,"icon":"img/1/item-axe.png","description":"Madeira coletada nas florestas do reino. Reservada para fabricação futura.","attributes":{},"level_required":1},
+    {"id":"pedra","name":"Pedra","category":"material","rarity":"comum","stackable":true,"maxStack":99,"icon":"img/1/tilesheet.png","description":"Pedra bruta das montanhas. Reservada para fabricação futura.","attributes":{},"level_required":1},
+    {"id":"minerio_ferro","name":"Minério de Ferro","category":"material","rarity":"incomum","stackable":true,"maxStack":99,"icon":"img/1/item-mailarmor.png","description":"Minério extraído das minas abandonadas.","attributes":{},"level_required":1},
+    {"id":"couro","name":"Couro","category":"material","rarity":"comum","stackable":true,"maxStack":99,"icon":"img/1/item-leatherarmor.png","description":"Couro preparado para confecção de armaduras.","attributes":{},"level_required":1},
+    {"id":"ervas","name":"Ervas","category":"material","rarity":"comum","stackable":true,"maxStack":99,"icon":"img/1/item-cake.png","description":"Ervas medicinais dos campos de Eldoria.","attributes":{},"level_required":1},
+    {"id":"essencia_magica","name":"Essência Mágica","category":"material","rarity":"raro","stackable":true,"maxStack":50,"icon":"img/1/item-firepotion.png","description":"Essência obtida de criaturas corrompidas.","attributes":{},"level_required":1},
+    {"id":"cristal_evolucao","name":"Cristal da Evolução","category":"especial","rarity":"mitico","stackable":true,"maxStack":20,"icon":"img/common/thingy.png","description":"Fragmento do Cristal Primordial. Futuro material de evolução de equipamentos.","attributes":{},"level_required":1},
+
+    {"id":"mapa_antigo","name":"Mapa Antigo","category":"recurso","rarity":"incomum","stackable":true,"maxStack":20,"icon":"img/1/chest.png","description":"Mapa desgastado que revela segredos do reino.","attributes":{},"level_required":1},
+    {"id":"chave_enferrujada","name":"Chave Enferrujada","category":"recurso","rarity":"comum","stackable":true,"maxStack":20,"icon":"img/1/loot.png","description":"Chave encontrada em baús esquecidos.","attributes":{},"level_required":1},
+    {"id":"fragmento_cristal","name":"Fragmento do Cristal","category":"especial","rarity":"lendario","stackable":true,"maxStack":20,"icon":"img/common/thingy.png","description":"Pedacinho do Cristal Primordial, corrompido pela força sombria.","attributes":{},"level_required":1}
+  ],
+  "recipes": [],
+  "stations": [
+    {"id":"forja","name":"Forja","description":"Estação futura para fabricar armas e armaduras."},
+    {"id":"bancada","name":"Bancada de Alquimia","description":"Estação futura para poções e essências."}
+  ]
+}

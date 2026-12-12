@@ -248,6 +248,102 @@
     });
 
     registerPanelModule({
+        id: 'progression',
+        label: 'Nível e XP',
+        render: async function (el) {
+            el.innerHTML = '<label>Jogador</label>' + playerOptions() +
+                '<label>Nível</label><input id="adm-level" type="number" min="1">' +
+                '<label>Adicionar XP</label><input id="adm-addxp" type="number">' +
+                ' <button type="button" class="admin-action" id="adm-save-progress">Aplicar</button>';
+            var fill = async function () {
+                var p = selectedPlayer(); if (!p) { return; }
+                var r = await request('api/admin/players/' + p.id);
+                document.getElementById('adm-level').value = r.character ? r.character.level : 1;
+            };
+            document.getElementById('admin-player').addEventListener('change', function () {
+                fill().catch(function (e) { say(e.message, true); });
+            });
+            document.getElementById('adm-save-progress').addEventListener('click', function () {
+                var p = selectedPlayer(); if (!p) { return; }
+                request('api/admin/players/' + p.id + '/progression', 'POST', {
+                    level: Number(document.getElementById('adm-level').value),
+                    add_xp: Number(document.getElementById('adm-addxp').value) || 0
+                }).then(function () { say('Progressão atualizada.'); })
+                  .catch(function (e) { say(e.message, true); });
+            });
+            await fill();
+        }
+    });
+
+    registerPanelModule({
+        id: 'inventory',
+        label: 'Inventário',
+        render: async function (el) {
+            el.innerHTML = '<label>Jogador</label>' + playerOptions() +
+                '<label>Item</label><select id="adm-item"></select>' +
+                '<label>Quantidade</label><input id="adm-qty" type="number" min="1" value="1">' +
+                ' <button type="button" class="admin-action" id="adm-add-item">Adicionar</button>' +
+                ' <button type="button" class="admin-action" id="adm-remove-item">Remover</button>' +
+                '<div id="adm-inventory"></div>';
+            var catalog = await request('api/admin/catalog');
+            document.getElementById('adm-item').innerHTML = (catalog.items || []).map(function (i) {
+                return '<option value="' + escapeHtml(i.id) + '">' + escapeHtml(i.name) +
+                    ' (' + escapeHtml(i.rarity) + ')</option>';
+            }).join('');
+            var fill = async function () {
+                var p = selectedPlayer(); if (!p) { return; }
+                var r = await request('api/admin/players/' + p.id + '/inventory');
+                document.getElementById('adm-inventory').innerHTML = (r.inventory || []).map(function (e) {
+                    return '<div class="admin-badge">' + escapeHtml(e.id) + ' × ' + e.qty + '</div>';
+                }).join('') || '<p>Inventário vazio.</p>';
+            };
+            var action = function (verb) {
+                var p = selectedPlayer(); if (!p) { return; }
+                request('api/admin/players/' + p.id + '/inventory/' + verb, 'POST', {
+                    item_id: document.getElementById('adm-item').value,
+                    qty: Number(document.getElementById('adm-qty').value)
+                }).then(function () { say('Inventário atualizado.'); return fill(); })
+                  .catch(function (e) { say(e.message, true); });
+            };
+            document.getElementById('admin-player').addEventListener('change', function () {
+                fill().catch(function (e) { say(e.message, true); });
+            });
+            document.getElementById('adm-add-item').addEventListener('click', function () { action('add'); });
+            document.getElementById('adm-remove-item').addEventListener('click', function () { action('remove'); });
+            await fill();
+        }
+    });
+
+    registerPanelModule({
+        id: 'catalog',
+        label: 'Catálogo',
+        render: async function (el) {
+            var data = await request('api/admin/catalog');
+            el.innerHTML = '<table><thead><tr><th>ID</th><th>Nome</th><th>Categoria</th><th>Raridade</th></tr></thead><tbody>' +
+                (data.items || []).map(function (i) {
+                    return '<tr><td>' + escapeHtml(i.id) + '</td><td>' + escapeHtml(i.name) +
+                        '</td><td>' + escapeHtml(i.category) + '</td><td>' + escapeHtml(i.rarity) + '</td></tr>';
+                }).join('') + '</tbody></table>' +
+                '<p class="admin-note">Itens administrativos ficam marcados como gerados por administração.</p>';
+        }
+    });
+
+    registerPanelModule({
+        id: 'intro',
+        label: 'Introdução',
+        render: async function (el) {
+            el.innerHTML = '<label>Jogador</label>' + playerOptions() +
+                ' <button type="button" class="admin-action" id="adm-reset-intro">Reiniciar introdução</button>';
+            document.getElementById('adm-reset-intro').addEventListener('click', function () {
+                var p = selectedPlayer(); if (!p) { return; }
+                request('api/admin/players/' + p.id + '/intro/reset', 'POST', {})
+                    .then(function () { say('Introdução reiniciada.'); })
+                    .catch(function (e) { say(e.message, true); });
+            });
+        }
+    });
+
+    registerPanelModule({
         id: 'audit',
         label: 'Auditoria',
         render: async function (el) {

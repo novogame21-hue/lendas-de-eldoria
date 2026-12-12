@@ -7,6 +7,7 @@ var cls = require("./lib/class"),
     Formulas = require("./formulas"),
     check = require("./format").check,
     Persistence = require("../persistence"),
+    Items = require("../items"),
     Types = require("../shared/js/gametypes");
 
 function parseJson(value, fallback) {
@@ -69,6 +70,10 @@ module.exports = Player = Character.extend({
                     self.serverProgress = parseJson(saved && saved.progress, {});
                     self.clientAchievements = parseJson(saved && saved.client_achievements, []);
                     self.serverExtra = parseJson(saved && saved.extra, {});
+                    self.level = saved ? Math.max(1, Number(saved.level) || 1) : 1;
+                    self.xp = saved ? Math.max(0, Number(saved.xp) || 0) : 0;
+                    self.introSeen = saved ? !!saved.intro_seen : false;
+                    self.inventory = Items.normalizeInventory(parseJson(saved && saved.inventory, []));
 
                     // Equipment is always validated and, for returning players,
                     // taken from the database instead of the browser message.
@@ -225,9 +230,15 @@ module.exports = Player = Character.extend({
                                 self.regenHealthBy(amount);
                                 self.server.pushToPlayer(self, self.health());
                             }
-                        } else if(Types.isArmor(kind) || Types.isWeapon(kind)) {
-                            self.equipItem(item);
-                            self.broadcast(self.equip(kind));
+                        } else if(Items.byKind(kind)) {
+                            // Equipamentos coletados entram no inventário; o jogador
+                            // decide quando equipá-los pelo painel do inventário.
+                            var catalogItem = Items.byKind(kind),
+                                added = Items.addItem(self.inventory || [], catalogItem.id, 1);
+                            if(added.ok) {
+                                self.inventory = added.inventory;
+                                Persistence.scheduleSave(self);
+                            }
                         }
                     }
                 }

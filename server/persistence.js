@@ -10,6 +10,7 @@
 
 const db = require('./db');
 const Types = require('./shared/js/gametypes');
+const Items = require('./items');
 
 const saveTimers = new Map();
 
@@ -39,6 +40,10 @@ function snapshotFromPlayer(player) {
         y: intValue(player.y, null),
         armor: intValue(player.armor, Types.Entities.CLOTHARMOR),
         weapon: intValue(player.weapon, Types.Entities.SWORD1),
+        level: Math.max(1, intValue(player.level, 1)),
+        xp: Math.max(0, intValue(player.xp, 0)),
+        introSeen: !!player.introSeen,
+        inventory: Items.normalizeInventory(player.inventory || []),
         achievements: player.serverAchievements || [],
         progress: player.serverProgress || {},
         clientAchievements: player.clientAchievements || [],
@@ -55,6 +60,10 @@ async function save(userId, data) {
         y: intValue(data.y, null),
         armor: intValue(data.armor, Types.Entities.CLOTHARMOR),
         weapon: intValue(data.weapon, Types.Entities.SWORD1),
+        level: Math.max(1, intValue(data.level, 1)),
+        xp: Math.max(0, intValue(data.xp, 0)),
+        introSeen: !!data.introSeen,
+        inventory: Items.normalizeInventory(data.inventory || []),
         achievements: data.achievements || [],
         progress: data.progress || {},
         clientAchievements: data.clientAchievements || [],
@@ -63,19 +72,23 @@ async function save(userId, data) {
     await db.query(
         `INSERT INTO player_data
           (user_id, character_name, hit_points, x, y, armor, weapon,
+           level, xp, intro_seen, inventory,
            achievements, progress, client_achievements, extra, updated_at)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now())
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now())
          ON CONFLICT (user_id) DO UPDATE SET
           character_name=EXCLUDED.character_name,
           hit_points=EXCLUDED.hit_points,
           x=EXCLUDED.x, y=EXCLUDED.y,
           armor=EXCLUDED.armor, weapon=EXCLUDED.weapon,
+          level=EXCLUDED.level, xp=EXCLUDED.xp,
+          intro_seen=EXCLUDED.intro_seen, inventory=EXCLUDED.inventory,
           achievements=EXCLUDED.achievements,
           progress=EXCLUDED.progress,
           client_achievements=EXCLUDED.client_achievements,
           extra=EXCLUDED.extra,
           updated_at=now()`,
         [userId, s.name, s.hitPoints, s.x, s.y, s.armor, s.weapon,
+         s.level, s.xp, s.introSeen, json(s.inventory, []),
          json(s.achievements, []), json(s.progress, {}),
          json(s.clientAchievements, []), json(s.extra, {})]
     );

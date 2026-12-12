@@ -115,8 +115,8 @@ function main(config) {
         metrics.updateWorldDistribution(getWorldDistribution(worlds));
     };
 
-    /* Admin changes are applied to online characters as well as to the database. */
-    Admin.setOnlinePlayerUpdater(function(userId, patch) {
+    /* Admin and player actions are applied to online characters as well as to the database. */
+    var applyToOnlinePlayer = function(userId, patch) {
         _.each(worlds, function(world) {
             _.each(world.players, function(player) {
                 if(!player.account || String(player.account.id) !== String(userId)) { return; }
@@ -133,6 +133,11 @@ function main(config) {
                 }
             });
         });
+    };
+    Admin.setOnlinePlayerUpdater(applyToOnlinePlayer);
+    require('../gameapi').setLiveUpdater(function(userId, patch) {
+        applyToOnlinePlayer(userId, patch);
+        return null;
     });
     log.info('Módulos administrativos: ' + Admin.listModules().join(', '));
 

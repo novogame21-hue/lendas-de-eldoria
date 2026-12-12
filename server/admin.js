@@ -14,6 +14,8 @@ const Types = require('./shared/js/gametypes');
 const Utils = require('./js/utils');
 const Formulas = require('./js/formulas');
 const Properties = require('./js/properties');
+const Items = require('./items');
+const Progression = require('./progression');
 const map = require('./maps/world_server.json');
 
 const modules = [];
@@ -222,6 +224,111 @@ registerModule({
             const kicked = Auth.closeActiveConnection(id);
             await audit(ctx.user, id, 'session.kick', { kicked }, ctx.meta);
             return ok({ kicked });
+        }
+    }]
+});
+
+registerModule({
+    id: 'progression',
+    routes: [{
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/progression$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const row = await getCharacter(id);
+            let level = Number(row.level) || 1;
+            let xp = Number(row.xp) || 0;
+            if (ctx.body.level !== undefined) {
+                const n = Number(ctx.body.level);
+                if (!Number.isInteger(n) || n < 1 || n > 1000000) {
+                    return fail(400, 'Nível inválido.');
+                }
+                level = n;
+            }
+            if (ctx.body.add_xp !== undefined) {
+                const n = Number(ctx.body.add_xp);
+                if (!Number.isInteger(n) || n === 0 || Math.abs(n) > 10000000) {
+                    return fail(400, 'Experiência inválida.');
+                }
+                xp = Math.max(0, xp + n);
+            }
+            if (ctx.body.xp !== undefined) {
+                const n = Number(ctx.body.xp);
+                if (!Number.isInteger(n) || n < 0) { return fail(400, 'Experiência inválida.'); }
+                xp = n;
+            }
+            await Progression.setProgress(id, level, xp);
+            applyOnline(id, { level, xp });
+            await markGenerated(id, ['level', 'xp']);
+            await audit(ctx.user, id, 'progression.update',
+                { level, xp, add_xp: ctx.body.add_xp }, ctx.meta);
+            return ok({ level, xp, xpForNext: Progression.xpForLevel(level) });
+        }
+    }]
+});
+
+registerModule({
+    id: 'inventory',
+    routes: [{
+        method: 'GET',
+        pattern: /^\/api\/admin\/players\/(\d+)\/inventory$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            const row = await getCharacter(id);
+            return ok({ inventory: row ? Items.normalizeInventory(row.inventory) : [] });
+        }
+    }, {
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/inventory\/(add|remove)$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]), action = ctx.match[2];
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const row = await getCharacter(id);
+            const current = Items.normalizeInventory(row.inventory);
+            const result = action === 'add'
+                ? Items.addItem(current, ctx.body.item_id, ctx.body.qty)
+                : Items.removeItem(current, ctx.body.item_id, ctx.body.qty);
+            if (!result.ok) { return fail(400, result.mensagem); }
+            await db.query('UPDATE player_data SET inventory = $2 WHERE user_id = $1',
+                [id, JSON.stringify(result.inventory)]);
+            await markGenerated(id, ['inventory']);
+            applyOnline(id, { inventory: result.inventory });
+            await audit(ctx.user, id, 'inventory.' + action,
+                { item_id: ctx.body.item_id, qty: ctx.body.qty }, ctx.meta);
+            return ok({ inventory: result.inventory });
+        }
+    }]
+});
+
+registerModule({
+    id: 'catalog',
+    routes: [{
+        method: 'GET',
+        pattern: /^\/api\/admin\/catalog$/,
+        handler: async () => ok({
+            items: Items.all(), rarities: Items.rarities(),
+            recipes: Items.recipes(), stations: Items.stations()
+        })
+    }]
+});
+
+registerModule({
+    id: 'intro',
+    routes: [{
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/intro\/reset$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            await db.query('UPDATE player_data SET intro_seen = false WHERE user_id = $1', [id]);
+            applyOnline(id, { introSeen: false });
+            await audit(ctx.user, id, 'intro.reset', {});
+            return ok();
         }
     }]
 });

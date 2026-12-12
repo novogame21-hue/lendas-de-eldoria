@@ -1,0 +1,28 @@
+{
+  "xp_base": 60,
+  "xp_growth": 1.28,
+  "mob_xp": {
+    "rat": 12,
+    "snake": 18,
+    "crab": 20,
+    "bat": 22,
+    "skeleton": 35,
+    "skeleton2": 45,
+    "ogre": 70,
+    "troll": 90,
+    "goblin": 30,
+    "eye": 40,
+    "warrior": 60,
+    "deathknight": 120,
+    "boss": 250
+  },
+  "default_mob_xp": 15,
+  "rarities": [
+    { "id": "comum", "label": "Comum", "color": "#b8b8b8" },
+    { "id": "incomum", "label": "Incomum", "color": "#39c24a" },
+    { "id": "raro", "label": "Raro", "color": "#3b9cff" },
+    { "id": "epico", "label": "Épico", "color": "#b45cff" },
+    { "id": "lendario", "label": "Lendário", "color": "#f0c53c" },
+    { "id": "mitico", "label": "Mítico", "color": "#f04444" }
+  ]
+}
