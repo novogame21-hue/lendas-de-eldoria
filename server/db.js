@@ -81,14 +81,19 @@ function init() {
             console.log('[INFO] Banco local (PGlite) em ' + dataDir);
         } else {
             const { Pool } = require('pg');
-            const ssl = process.env.DB_SSL === 'false' ? false : { rejectUnauthorized: false };
+            // A URL do Neon define sslmode=verify-full (TLS com verificação de
+            // certificado). Não sobrescrevemos essa configuração com
+            // rejectUnauthorized:false, para não enfraquecer a conexão.
             pool = new Pool({
                 connectionString: process.env.DATABASE_URL,
-                ssl,
                 max: Number(process.env.DB_POOL_MAX || 5),
-                connectionTimeoutMillis: 10000
+                connectionTimeoutMillis: 20000
             });
-            console.log('[INFO] Banco PostgreSQL conectado via DATABASE_URL');
+            // Neon pode encerrar conexões ociosas ao escalar o compute a zero.
+            pool.on('error', (error) => {
+                console.error('[ERRO] Pool PostgreSQL: ' + error.message);
+            });
+            console.log('[INFO] Banco PostgreSQL conectado via DATABASE_URL (TLS verificado)');
         }
         if (pool) { await pool.query(SCHEMA); }
         else { await pglite.exec(SCHEMA); }

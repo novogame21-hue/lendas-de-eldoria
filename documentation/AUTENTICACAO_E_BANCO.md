@@ -59,6 +59,17 @@ Testes locais com PGlite e Chromium visível, sem tocar no servidor de produçã
 9. Digitação real das letras A e F nos campos de login/cadastro (antes bloqueadas por atalhos do jogo).
 10. Reconexão/restauração automática do personagem após o reinício.
 
+## Correção TLS aplicada após validação em produção
+
+Os logs do Render mostraram dois pontos:
+
+1. Aviso do `pg`: `See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions` — causado por `sslmode=require` na URL do Neon. A documentação do Neon recomenda trocar para `sslmode=verify-full`, que mantém TLS com verificação de certificado e elimina o aviso.
+2. Erro `attrPairs.get is not a function` durante a autenticação SCRAM do PostgreSQL, fazendo a API retornar 500.
+
+Para não enfraquecer a segurança, `server/db.js` deixou de sobrescrever a configuração TLS com `rejectUnauthorized:false` e agora confia no `sslmode` da URL (que deve ser `verify-full`). Também foi adicionado um listener de erro ao pool e o timeout de conexão subiu para 20 s, porque o Neon suspende o compute por inatividade.
+
+A correção exige: alterar `sslmode=require` para `sslmode=verify-full` no valor de `DATABASE_URL` no Render e implantar o novo commit. Nada disso foi feito automaticamente.
+
 ## Limitações
 
 - Conquistas do cliente são guardadas como snapshot `client_achievements` apenas para exibição; o servidor não as usa como autoridade (implementar validação exigiria mudar a lógica do jogo, fora do escopo).
