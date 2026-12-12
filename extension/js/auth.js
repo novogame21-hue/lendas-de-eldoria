@@ -19,6 +19,8 @@
         submit = document.getElementById('auth-submit'),
         toggle = document.getElementById('auth-toggle'),
         logout = document.getElementById('auth-logout'),
+        switchButton = document.getElementById('auth-switch'),
+        createButton = document.getElementById('auth-create'),
         userInput = document.getElementById('auth-username'),
         passInput = document.getElementById('auth-password'),
         confirmInput = document.getElementById('auth-confirm'),
@@ -89,13 +91,23 @@
     }
 
     function show() {
+        document.body.classList.remove('autenticado');
         overlay.classList.remove('hidden');
         if (logout) { logout.hidden = true; }
+        if (switchButton) { switchButton.hidden = true; }
+        if (createButton) { createButton.hidden = false; }
     }
 
     function hide() {
+        document.body.classList.add('autenticado');
         overlay.classList.add('hidden');
         if (logout) { logout.hidden = false; }
+        if (switchButton) { switchButton.hidden = false; }
+        if (createButton) { createButton.hidden = true; }
+    }
+
+    function clearLocalCharacter() {
+        try { localStorage.data = ''; } catch (e) { /* ignore */ }
     }
 
     function api(route, body, method) {
@@ -177,28 +189,60 @@
             if (e.key === 'Enter') { submitAuth(); }
         });
     });
-    if (logout) {
-        logout.addEventListener('click', function () {
-            api('api/logout', { token: token() }).catch(function () { }).then(function () {
-                window.BQ_USER = null;
-                setToken('');
-                try { localStorage.data = ''; } catch (e) { /* ignore */ }
-                window.location.reload();
-            });
+    function endSession(reload) {
+        api('api/logout', { token: token() }).catch(function () { }).then(function () {
+            window.BQ_USER = null;
+            setToken('');
+            clearLocalCharacter();
+            try { sessionStorage.removeItem('bq_auth_restored'); } catch (e) { /* ignore */ }
+            if (reload) { window.location.reload(); }
+            else { show(); }
         });
     }
 
-    /* Restore an existing session without asking for the password again. */
+    if (logout) {
+        logout.addEventListener('click', function () { endSession(true); });
+    }
+    if (switchButton) {
+        switchButton.addEventListener('click', function () { endSession(true); });
+    }
+    if (createButton) {
+        createButton.addEventListener('click', function () {
+            setMode('register');
+            show();
+            if (userInput) { userInput.focus(); }
+        });
+    }
+
+    /* Restore an existing session without asking for the password again.
+       The browser cache is cleared first: only the server-provided character
+       may populate the loading screen, so an old account cannot leak into a
+       different one. */
     if (token()) {
+        clearLocalCharacter();
         hide();
         api('api/me', {}, 'GET').then(function (result) {
             if (result.data && result.data.ok) {
                 if (result.data.user) { window.BQ_USER = result.data.user; }
-                applyCharacter(result.data);
+                var restored;
+                try { restored = sessionStorage.getItem('bq_auth_restored') === '1'; }
+                catch (e) { restored = false; }
+                if (restored) { applyCharacter(result.data, false); }
+                else {
+                    try { sessionStorage.setItem('bq_auth_restored', '1'); } catch (e) { /* ignore */ }
+                    applyCharacter(result.data, true);
+                }
             } else {
                 setToken('');
+                clearLocalCharacter();
                 show();
             }
-        }).catch(function () { show(); });
+        }).catch(function () {
+            setToken('');
+            clearLocalCharacter();
+            show();
+        });
     }
+
+    window.BQ_AUTH = { endSession: endSession, show: show, hide: hide };
 })();

@@ -362,7 +362,11 @@ body.intro #eldoria-auth .auth-note {
     font-size: 0.78em;
     color: rgba(235, 214, 170, 0.55);
 }
-body.intro #eldoria-footer #auth-logout {
+/* Com uma conta ativa, a opção antiga de excluir personagem não é exibida. */
+body.intro.autenticado #create-new { display: none !important; }
+body.intro #eldoria-footer #auth-logout,
+body.intro #eldoria-footer #auth-switch,
+body.intro #eldoria-footer #auth-create {
     pointer-events: auto;
     margin-right: 8px;
     padding: 3px 8px;

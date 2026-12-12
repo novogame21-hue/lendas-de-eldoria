@@ -68,6 +68,8 @@ Relatório da validação com o servidor público e dois jogadores: `documentati
 
 Para criar/habilitar uma conta de administrador, veja `documentation/PROMOVER_ADMIN.md`.
 
+A tela de acesso oferece **Entrar**, **Criar conta**, **Sair da conta** e **Trocar de conta**. Trocar de conta apenas encerra a sessão e limpa o cache local; nenhum personagem é excluído — cada conta carrega somente o personagem salvo no PostgreSQL.
+
 ## Resultados do teste visível no Google Chrome
 
 Realizado em 11/12/2026 no Chrome 158 (instância visível do usuário):
