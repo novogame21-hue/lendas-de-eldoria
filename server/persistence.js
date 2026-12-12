@@ -11,6 +11,7 @@
 const db = require('./db');
 const Types = require('./shared/js/gametypes');
 const Items = require('./items');
+const Attributes = require('./attributes');
 
 const saveTimers = new Map();
 
@@ -44,6 +45,13 @@ function snapshotFromPlayer(player) {
         xp: Math.max(0, intValue(player.xp, 0)),
         introSeen: !!player.introSeen,
         inventory: Items.normalizeInventory(player.inventory || []),
+        mana: Math.max(0, intValue(player.mana, null)),
+        attributes: player.attributes || Attributes.compute({
+            level: player.level, armor: player.armor, weapon: player.weapon,
+            admin_bonuses: player.adminBonuses || {}
+        }),
+        adminBonuses: player.adminBonuses || {},
+        powerCombat: intValue(player.powerCombat, 0),
         achievements: player.serverAchievements || [],
         progress: player.serverProgress || {},
         clientAchievements: player.clientAchievements || [],
@@ -64,6 +72,10 @@ async function save(userId, data) {
         xp: Math.max(0, intValue(data.xp, 0)),
         introSeen: !!data.introSeen,
         inventory: Items.normalizeInventory(data.inventory || []),
+        mana: intValue(data.mana, null),
+        attributes: data.attributes || {},
+        adminBonuses: data.adminBonuses || {},
+        powerCombat: intValue(data.powerCombat, 0),
         achievements: data.achievements || [],
         progress: data.progress || {},
         clientAchievements: data.clientAchievements || [],
@@ -72,9 +84,9 @@ async function save(userId, data) {
     await db.query(
         `INSERT INTO player_data
           (user_id, character_name, hit_points, x, y, armor, weapon,
-           level, xp, intro_seen, inventory,
+           level, xp, intro_seen, inventory, mana, attributes, admin_bonuses, power_combat,
            achievements, progress, client_achievements, extra, updated_at)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now())
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,now())
          ON CONFLICT (user_id) DO UPDATE SET
           character_name=EXCLUDED.character_name,
           hit_points=EXCLUDED.hit_points,
@@ -82,6 +94,8 @@ async function save(userId, data) {
           armor=EXCLUDED.armor, weapon=EXCLUDED.weapon,
           level=EXCLUDED.level, xp=EXCLUDED.xp,
           intro_seen=EXCLUDED.intro_seen, inventory=EXCLUDED.inventory,
+          mana=EXCLUDED.mana, attributes=EXCLUDED.attributes,
+          admin_bonuses=EXCLUDED.admin_bonuses, power_combat=EXCLUDED.power_combat,
           achievements=EXCLUDED.achievements,
           progress=EXCLUDED.progress,
           client_achievements=EXCLUDED.client_achievements,
@@ -89,6 +103,7 @@ async function save(userId, data) {
           updated_at=now()`,
         [userId, s.name, s.hitPoints, s.x, s.y, s.armor, s.weapon,
          s.level, s.xp, s.introSeen, json(s.inventory, []),
+         s.mana, json(s.attributes, {}), json(s.adminBonuses, {}), s.powerCombat,
          json(s.achievements, []), json(s.progress, {}),
          json(s.clientAchievements, []), json(s.extra, {})]
     );

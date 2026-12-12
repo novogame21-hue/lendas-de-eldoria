@@ -124,6 +124,13 @@ function main(config) {
                 if(patch.armor) { player.equipArmor(patch.armor); }
                 if(patch.weapon) { player.equipWeapon(patch.weapon); }
                 if(patch.hit_points) { player.hitPoints = Math.min(patch.hit_points, player.maxHitPoints || patch.hit_points); }
+                if(patch.mana !== undefined) { player.mana = patch.mana; }
+                if(patch.introSeen !== undefined) { player.introSeen = patch.introSeen; }
+                if(patch.attributes) {
+                    player.attributes = patch.attributes;
+                    player.powerCombat = patch.attributes.power_combat;
+                }
+                if(patch.level) { player.level = patch.level; }
                 if(patch.x !== undefined && patch.y !== undefined &&
                    world.isValidPosition(patch.x, patch.y)) {
                     player.setPosition(patch.x, patch.y);

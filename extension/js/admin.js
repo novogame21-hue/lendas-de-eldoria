@@ -344,6 +344,56 @@
     });
 
     registerPanelModule({
+        id: 'attributes',
+        label: 'Atributos e Poder',
+        render: async function (el) {
+            el.innerHTML = '<label>Jogador</label>' + playerOptions() +
+                ' <button type="button" class="admin-action" id="adm-attr-load">Consultar</button>' +
+                '<div id="adm-attr-result"></div>' +
+                '<h3>Bônus administrativos de teste</h3>' +
+                '<label>Ataque físico</label><input id="adm-atk" type="number">' +
+                '<label>Defesa física</label><input id="adm-def" type="number">' +
+                '<label>Vida máxima</label><input id="adm-hp" type="number">' +
+                '<label>Mana máxima</label><input id="adm-mana" type="number">' +
+                '<br><button type="button" class="admin-action" id="adm-attr-apply">Aplicar bônus</button>' +
+                ' <button type="button" class="admin-action" id="adm-attr-heal">Restaurar vida e mana</button>' +
+                ' <button type="button" class="admin-action" id="adm-attr-recalc">Recalcular</button>' +
+                ' <button type="button" class="admin-action" id="adm-attr-reset">Atributos naturais</button>';
+            var load = async function () {
+                var p = selectedPlayer(); if (!p) { return; }
+                var r = await request('api/admin/players/' + p.id + '/attributes');
+                document.getElementById('adm-attr-result').innerHTML =
+                    '<p><strong>Poder de combate:</strong> ' + esc(r.attributes.power_combat) + '</p>' +
+                    '<p>' + Object.keys(r.attributes).filter(k => k !== 'power_combat').map(function (k) {
+                        return esc(k) + ': ' + esc(r.attributes[k]);
+                    }).join(' · ') + '</p>' +
+                    '<p>Bônus admin: ' + esc(JSON.stringify(r.admin_bonuses)) + '</p>';
+            };
+            var post = function (body, route) {
+                var p = selectedPlayer(); if (!p) { return; }
+                request('api/admin/players/' + p.id + (route || '/attributes'), 'POST', body)
+                    .then(function () { say('Atributos atualizados.'); return load(); })
+                    .catch(function (e) { say(e.message, true); });
+            };
+            document.getElementById('adm-attr-load').addEventListener('click', function () {
+                load().catch(function (e) { say(e.message, true); });
+            });
+            document.getElementById('adm-attr-apply').addEventListener('click', function () {
+                    post({ bonuses: {
+                        physical_attack: Number(document.getElementById('adm-atk').value) || 0,
+                        physical_defense: Number(document.getElementById('adm-def').value) || 0,
+                        max_hp: Number(document.getElementById('adm-hp').value) || 0,
+                        max_mana: Number(document.getElementById('adm-mana').value) || 0
+                    } });
+                });
+            document.getElementById('adm-attr-heal').addEventListener('click', function () { post({ heal: true }); });
+            document.getElementById('adm-attr-recalc').addEventListener('click', function () { post({}, '/attributes/recalculate'); });
+            document.getElementById('adm-attr-reset').addEventListener('click', function () { post({ restore_natural: true, heal: true }); });
+            await load();
+        }
+    });
+
+    registerPanelModule({
         id: 'audit',
         label: 'Auditoria',
         render: async function (el) {

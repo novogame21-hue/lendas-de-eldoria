@@ -588,3 +588,48 @@ body.intro #admin-panel #admin-message.erro { color: #ff9b7a; }
     #inventory-grid { grid-template-columns: repeat(6, 1fr); }
     #xpbar { width: 80px; }
 }
+
+/* Etapa 5 — ficha de atributos e poder de combate. */
+#attributesbutton { background-image: url('../img/1/mailarmor.png'); background-size: 18px 18px; background-repeat: no-repeat; background-position: center; }
+#character-panel {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(720px, 94vw);
+    max-height: 86vh;
+    overflow: auto;
+    background: rgba(14, 10, 8, 0.96);
+    border: 2px solid #e0b45f;
+    border-radius: 8px;
+    padding: 16px 20px;
+    color: #f0dfb8;
+    font-family: Georgia, serif;
+    z-index: 450;
+}
+#character-panel.hidden { display: none !important; }
+.char-header { display: flex; justify-content: space-between; align-items: center; }
+.char-header h2 { margin: 0; color: #e8c576; font-size: 22px; }
+.char-close {
+    padding: 6px 12px;
+    border: 1px solid #e0b45f;
+    background: linear-gradient(#7c5a25, #4a3315);
+    color: #fff2cf;
+    font-family: inherit;
+    cursor: pointer;
+}
+#character-content { font-size: 13px; }
+#character-content .char-power {
+    margin: 12px 0;
+    padding: 10px;
+    border: 2px solid #f0cf82;
+    background: rgba(124, 90, 37, 0.25);
+    color: #ffe08a;
+    font-size: 20px;
+    text-align: center;
+}
+#character-content .char-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 18px; }
+#character-content .char-row { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(201,164,92,0.25); padding: 3px 0; }
+#character-content h3 { color: #d8b866; margin: 14px 0 4px; font-size: 15px; }
+#character-content .char-equip { display: flex; gap: 10px; flex-wrap: wrap; }
+#character-content .char-item { border: 1px solid rgba(201,164,92,0.5); padding: 6px; min-width: 150px; }
+#character-content .char-item img { width: 24px; height: 24px; vertical-align: middle; image-rendering: pixelated; }

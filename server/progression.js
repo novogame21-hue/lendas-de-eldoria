@@ -4,6 +4,7 @@
 const db = require('./db');
 const config = require('./config/progression.json');
 const Types = require('./shared/js/gametypes');
+const Attributes = require('./attributes');
 
 function xpForLevel(level) {
     const n = Math.max(1, Math.floor(Number(level) || 1));
@@ -35,11 +36,14 @@ async function awardKill(player, mobKind) {
         [player.account.id, level, xp]);
     player.level = level;
     player.xp = xp;
+    if (player.refreshAttributes) { player.refreshAttributes(); }
+    await Attributes.recalculate(player.account.id);
     return { level, xp, gained, leveled, xpForNext: xpForLevel(level) };
 }
 
 async function setProgress(userId, level, xp) {
     await db.query('UPDATE player_data SET level = $2, xp = $3 WHERE user_id = $1', [userId, level, xp]);
+    await Attributes.recalculate(userId);
     return { level, xp, xpForNext: xpForLevel(level) };
 }
 

@@ -6,6 +6,7 @@ const Auth = require('./auth');
 const Items = require('./items');
 const Progression = require('./progression');
 const Persistence = require('./persistence');
+const Attributes = require('./attributes');
 const Types = require('./shared/js/gametypes');
 
 let liveUpdater = null;
@@ -47,6 +48,22 @@ async function handle(method, path, body, meta) {
         });
     }
 
+    if (path === '/api/attributes' && method === 'GET') {
+        const row = await load(userId);
+        if (!row) { return fail(404, 'Personagem não encontrado.'); }
+        const attrs = await Attributes.recalculate(userId);
+        const equipment = [row.armor, row.weapon].map(function (kind) {
+            return Items.byKind(kind);
+        }).filter(Boolean);
+        return ok({
+            character: { name: row.character_name, level: row.level || 1, xp: row.xp || 0 },
+            attributes: attrs, equipment: equipment,
+            bonuses: equipment.map(function (item) {
+                return { id: item.id, name: item.name, rarity: item.rarity, bonuses: item.bonuses || {} };
+            })
+        });
+    }
+
     if (path === '/api/items' && method === 'GET') {
         return ok({
             items: Items.all(), rarities: Items.rarities(),
@@ -81,8 +98,9 @@ async function handle(method, path, body, meta) {
             await db.query('UPDATE player_data SET hit_points = $2 WHERE user_id = $1', [userId, hp]);
             patch.hit_points = hp;
         }
-        applyLive(userId, patch);
-        return ok({ equipped: item.id, armor: patch.armor, weapon: patch.weapon });
+        const refreshed = await Attributes.recalculate(userId);
+        applyLive(userId, Object.assign({}, patch, { attributes: refreshed }));
+        return ok({ equipped: item.id, armor: patch.armor, weapon: patch.weapon, attributes: refreshed });
     }
 
     if (path === '/api/inventory/unequip' && method === 'POST') {
@@ -99,8 +117,9 @@ async function handle(method, path, body, meta) {
             await db.query('UPDATE player_data SET hit_points = $2 WHERE user_id = $1', [userId, hp]);
             patch.hit_points = hp;
         }
-        applyLive(userId, patch);
-        return ok({ unequipped: slot });
+        const refreshed = await Attributes.recalculate(userId);
+        applyLive(userId, Object.assign({}, patch, { attributes: refreshed }));
+        return ok({ unequipped: slot, attributes: refreshed });
     }
 
     return fail(404, 'Endpoint não encontrado.');

@@ -1,0 +1,62 @@
+{
+  "base": {
+    "max_hp": 80,
+    "max_mana": 40,
+    "physical_attack": 6,
+    "magic_attack": 3,
+    "physical_defense": 2,
+    "magic_defense": 1,
+    "crit_chance": 3,
+    "crit_damage": 50,
+    "accuracy": 80,
+    "evasion": 5,
+    "attack_speed": 100,
+    "move_speed": 100
+  },
+  "per_level": {
+    "max_hp": 8,
+    "max_mana": 4,
+    "physical_attack": 1.5,
+    "magic_attack": 1,
+    "physical_defense": 0.8,
+    "magic_defense": 0.5,
+    "crit_chance": 0.2,
+    "crit_damage": 1,
+    "accuracy": 1,
+    "evasion": 0.4,
+    "attack_speed": 0.5,
+    "move_speed": 0.2
+  },
+  "rarity_multiplier": {
+    "comum": 1,
+    "incomum": 1.15,
+    "raro": 1.35,
+    "epico": 1.6,
+    "lendario": 1.9,
+    "mitico": 2.3
+  },
+  "power_weights": {
+    "max_hp": 0.25,
+    "max_mana": 0.2,
+    "physical_attack": 2.2,
+    "magic_attack": 2,
+    "physical_defense": 1.8,
+    "magic_defense": 1.6,
+    "crit_chance": 2,
+    "crit_damage": 0.6,
+    "accuracy": 0.8,
+    "evasion": 0.8,
+    "attack_speed": 0.3,
+    "move_speed": 0.2
+  },
+  "combat": {
+    "variance_min": 0.9,
+    "variance_max": 1.1,
+    "crit_chance_max": 75,
+    "accuracy_base": 85,
+    "evasion_divisor": 2,
+    "defense_divisor": 3,
+    "min_damage": 1,
+    "defense_floor": 0.2
+  }
+}

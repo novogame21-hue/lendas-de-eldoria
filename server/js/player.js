@@ -8,6 +8,8 @@ var cls = require("./lib/class"),
     check = require("./format").check,
     Persistence = require("../persistence"),
     Items = require("../items"),
+    Attributes = require("../attributes"),
+    Combat = require("../combat"),
     Types = require("../shared/js/gametypes");
 
 function parseJson(value, fallback) {
@@ -74,6 +76,17 @@ module.exports = Player = Character.extend({
                     self.xp = saved ? Math.max(0, Number(saved.xp) || 0) : 0;
                     self.introSeen = saved ? !!saved.intro_seen : false;
                     self.inventory = Items.normalizeInventory(parseJson(saved && saved.inventory, []));
+                    self.adminBonuses = parseJson(saved && saved.admin_bonuses, {});
+                    self.mana = saved && saved.mana != null
+                        ? Math.max(0, Number(saved.mana))
+                        : null;
+                    self.attributes = Attributes.compute({
+                        level: self.level, armor: self.armor, weapon: self.weapon,
+                        admin_bonuses: self.adminBonuses
+                    });
+                    self.powerCombat = self.attributes.power_combat;
+                    if (self.mana == null) { self.mana = self.attributes.max_mana; }
+                    self.mana = Math.min(self.mana, self.attributes.max_mana);
 
                     // Equipment is always validated and, for returning players,
                     // taken from the database instead of the browser message.
@@ -173,8 +186,9 @@ module.exports = Player = Character.extend({
             else if(action === Types.Messages.HIT) {
                 var mob = self.server.getEntityById(message[1]);
                 if(mob) {
-                    var dmg = Formulas.dmg(self.weaponLevel, mob.armorLevel);
-                    
+                    var roll = Combat.resolve(self, mob),
+                        dmg = roll.hit ? roll.damage : 0;
+
                     if(dmg > 0) {
                         mob.receiveDamage(dmg, self.id);
                         self.server.handleMobHate(mob.id, self.id, dmg);
@@ -185,7 +199,8 @@ module.exports = Player = Character.extend({
             else if(action === Types.Messages.HURT) {
                 var mob = self.server.getEntityById(message[1]);
                 if(mob && self.hitPoints > 0) {
-                    self.hitPoints -= Formulas.dmg(mob.weaponLevel, self.armorLevel);
+                    var incoming = Combat.resolve(mob, self);
+                    self.hitPoints -= incoming.hit ? incoming.damage : 0;
                     self.server.handleHurtEntity(self);
                     
                     if(self.hitPoints <= 0) {
@@ -393,11 +408,26 @@ module.exports = Player = Character.extend({
     equipArmor: function(kind) {
         this.armor = kind;
         this.armorLevel = Properties.getArmorLevel(kind);
+        this.refreshAttributes();
     },
-    
+
     equipWeapon: function(kind) {
         this.weapon = kind;
         this.weaponLevel = Properties.getWeaponLevel(kind);
+        this.refreshAttributes();
+    },
+
+    refreshAttributes: function() {
+        this.attributes = Attributes.compute({
+            level: this.level || 1,
+            armor: this.armor,
+            weapon: this.weapon,
+            admin_bonuses: this.adminBonuses || {}
+        });
+        this.powerCombat = this.attributes.power_combat;
+        if (this.mana == null) { this.mana = this.attributes.max_mana; }
+        this.mana = Math.min(this.mana, this.attributes.max_mana);
+        Persistence.scheduleSave(this);
     },
     
     equipItem: function(item) {

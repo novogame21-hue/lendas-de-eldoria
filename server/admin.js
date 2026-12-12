@@ -16,6 +16,7 @@ const Formulas = require('./js/formulas');
 const Properties = require('./js/properties');
 const Items = require('./items');
 const Progression = require('./progression');
+const Attributes = require('./attributes');
 const map = require('./maps/world_server.json');
 
 const modules = [];
@@ -31,6 +32,12 @@ function setOnlinePlayerUpdater(fn) {
 
 function fail(status, message) {
     return { status, body: { ok: false, mensagem: message } };
+}
+
+function parseJson(value, fallback) {
+    if (value == null) { return fallback; }
+    if (typeof value !== 'string') { return value; }
+    try { return JSON.parse(value); } catch (e) { return fallback; }
 }
 
 function ok(body) {
@@ -329,6 +336,76 @@ registerModule({
             applyOnline(id, { introSeen: false });
             await audit(ctx.user, id, 'intro.reset', {});
             return ok();
+        }
+    }]
+});
+
+registerModule({
+    id: 'attributes',
+    routes: [{
+        method: 'GET',
+        pattern: /^\/api\/admin\/players\/(\d+)\/attributes$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const attrs = await Attributes.recalculate(id);
+            const row = await getCharacter(id);
+            const equipment = [row.armor, row.weapon].map(k => Items.byKind(k)).filter(Boolean);
+            return ok({
+                attributes: attrs, mana: row.mana, admin_bonuses: parseJson(row.admin_bonuses, {}),
+                equipment: equipment.map(i => ({
+                    id: i.id, name: i.name, rarity: i.rarity, bonuses: i.bonuses || {}
+                }))
+            });
+        }
+    }, {
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/attributes$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const row = await getCharacter(id);
+            const bonuses = parseJson(row.admin_bonuses, {});
+            if (ctx.body.restore_natural) {
+                Object.keys(bonuses).forEach(k => { delete bonuses[k]; });
+            }
+            if (ctx.body.bonuses && typeof ctx.body.bonuses === 'object') {
+                Object.keys(ctx.body.bonuses).forEach(function (key) {
+                    if (Attributes.keys().indexOf(key) < 0) { return; }
+                    const n = Number(ctx.body.bonuses[key]);
+                    if (!Number.isFinite(n) || Math.abs(n) > 100000) { return; }
+                    bonuses[key] = n;
+                });
+            }
+            await db.query('UPDATE player_data SET admin_bonuses = $2 WHERE user_id = $1',
+                [id, JSON.stringify(bonuses)]);
+            if (ctx.body.heal) {
+                await db.query('UPDATE player_data SET hit_points = $2, mana = $3 WHERE user_id = $1',
+                    [id, 9999, 9999]);
+            }
+            const attrs = await Attributes.recalculate(id);
+            await db.query('UPDATE player_data SET hit_points = LEAST(hit_points, $2), mana = LEAST(mana, $3) WHERE user_id = $1',
+                [id, attrs.max_hp, attrs.max_mana]);
+            await markGenerated(id, ['attributes']);
+            applyOnline(id, { attributes: attrs, mana: Math.min(attrs.max_mana, 9999) });
+            await audit(ctx.user, id, 'attributes.update', {
+                bonuses, restore_natural: !!ctx.body.restore_natural, heal: !!ctx.body.heal
+            }, ctx.meta);
+            return ok({ attributes: attrs, admin_bonuses: bonuses });
+        }
+    }, {
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/attributes\/recalculate$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const attrs = await Attributes.recalculate(id);
+            applyOnline(id, { attributes: attrs });
+            await audit(ctx.user, id, 'attributes.recalculate', {}, ctx.meta);
+            return ok({ attributes: attrs });
         }
     }]
 });

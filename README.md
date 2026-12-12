@@ -23,6 +23,8 @@ npm start
 
 Para executar localmente, use `ws://localhost:8000`. A variável `PORT` substitui a porta (definida automaticamente no Render). Endpoints: `/health` (disponibilidade) e `/status` (população por mundo). Consulte `server/README-Render.md` para detalhes da implantação.
 
+**Etapa 5 — atributos e poder de combate:** 12 atributos calculados no servidor, fórmulas configuráveis em `server/config/attributes.json`, ficha do personagem (botão no HUD ou tecla C) e módulo administrativo de atributos. Consulte `documentation/RELATORIO_ETAPA5.md`.
+
 **Administrador (Etapa 3):** painel em PT-BR visível somente para contas com `is_admin=true`, módulos servidor validados, auditoria e marcação de dados gerados por administração. Consulte `documentation/PROMOVER_ADMIN.md`.
 
 **Etapa 2 — autenticação e persistência:** cadastro/login com bcrypt, sessões, proteção a tentativas excessivas e tela em PT-BR integrada à identidade do jogo. O banco é configurado por `DATABASE_URL`; nunca versionar credenciais. Para testes locais sem serviço externo, use `DB_DRIVER=pglite`. Detalhes em `documentation/AUTENTICACAO_E_BANCO.md`.
