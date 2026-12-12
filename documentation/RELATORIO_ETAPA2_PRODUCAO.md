@@ -32,10 +32,18 @@ Complementos: `e626b73` removeu `rejectUnauthorized:false` (TLS agora segue `ver
 | Logout | Sessão invalidada (401 após logout) |
 | Servidor local | Desligado durante todos os testes |
 
-## Pendências que dependem de você
+## Persistência após reinício real (confirmado)
 
-1. **Reinício do servidor:** o reinício da implantação ocorreu antes da criação das contas, então não comprovou a recuperação pós-reinício. É necessário reiniciar o serviço no Render uma vez; depois confirmo que os personagens continuam com os mesmos dados.
-2. **Remoção das contas temporárias:** execute no SQL Editor do Neon (isso remove apenas as duas contas de teste; as tabelas permanecem):
+O Render reiniciou o serviço às 10h47 ("Your server has successfully restarted"). O contador `/health` caiu de `uptimeSeconds: 579` para `463`, confirmando que o processo foi reiniciado. Após o reinício, login e `/api/me` retornaram:
+
+- `ValTempA120612`: `x=30, y=220, hp=80, armor=21, weapon=60`, `updated_at=2026-12-12T13:33:07.031Z`
+- `ValTempB120612`: `x=40, y=220, hp=80, armor=21, weapon=60`, `updated_at=2026-12-12T13:33:07.035Z`
+
+Ou seja, posição, vida, arma e armadura foram preservadas no PostgreSQL do Neon. Não foi necessário recriar personagens nem redefinir progresso.
+
+## Pendência que depende de você
+
+**Remoção das contas temporárias:** execute no SQL Editor do Neon (isso remove apenas as duas contas de teste; as tabelas permanecem):
 
 ```sql
 DELETE FROM users WHERE username IN ('ValTempA120612', 'ValTempB120612');
