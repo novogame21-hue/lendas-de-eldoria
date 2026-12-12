@@ -1,7 +1,9 @@
 
 var fs = require('fs'),
     path = require('path'),
-    Metrics = require('./metrics');
+    Metrics = require('./metrics'),
+    Auth = require('../auth'),
+    Persistence = require('../persistence');
 
 
 function main(config) {
@@ -17,7 +19,8 @@ function main(config) {
         _ = require('underscore'),
         server = new ws.MultiVersionWebsocketServer(config.port),
         metrics = config.metrics_enabled ? new Metrics(config) : null;
-        worlds = [],
+        worlds = [];
+    global.__BQ_WORLDS = worlds;
         lastTotalPlayers = 0,
         checkPopulationInterval = setInterval(function() {
             if(metrics && metrics.isReady) {
@@ -41,13 +44,43 @@ function main(config) {
             log = new Log(Log.INFO); break;
     };
     
-    log.info("Starting BrowserQuest game server...");
-    
+    log.info("Starting Lendas de Eldoria game server...");
+
+    var authRequired = process.env.AUTH_REQUIRED !== 'false' && config.auth_required !== false;
+    server.onRequestApi(function(method, route, body, meta) {
+        return Auth.handleApi(method, route, body, meta);
+    });
+    server.onAuthenticate(function(token) {
+        return Auth.validateToken(token);
+    });
+    server.onActiveConnection(function(userId, activeConnection) {
+        Auth.setActiveConnection(userId, activeConnection);
+    });
+
+    /* Periodically commit live player state (throttled saves also happen on events). */
+    var saveInterval = setInterval(function() {
+        Persistence.saveAll(worlds).catch(function(e) {
+            log.error('Periodic save failed: ' + e.message);
+        });
+    }, 30000);
+
     server.onConnect(function(connection) {
+        connection.authRequired = authRequired;
         var world, // the one in which the player will be spawned
             connect = function() {
                 if(world) {
-                    world.connect_callback(new Player(connection, world));
+                    var player = new Player(connection, world);
+                    world.connect_callback(player);
+                    var previousExit = player.exit_callback;
+                    player.onExit(function() {
+                        if(previousExit) { previousExit(); }
+                        if(player.account && player.account.id) {
+                            Auth.clearActiveConnection(player.account.id, connection);
+                        }
+                        Persistence.saveNow(player).catch(function(e) {
+                            log.error('Save on exit failed: ' + e.message);
+                        });
+                    });
                 }
             };
         
@@ -138,19 +171,29 @@ process.argv.forEach(function (val, index, array) {
 
 /* Render/Koyeb stop the process with SIGTERM; shut down cleanly. */
 process.on('SIGTERM', function () {
-    console.log('SIGTERM received, shutting down.');
-    process.exit(0);
+    console.log('SIGTERM received, saving players and shutting down.');
+    var Persistence = require('../persistence'),
+        Db = require('../db');
+    Promise.resolve(Persistence.saveAll(global.__BQ_WORLDS || []))
+        .catch(function (e) { console.error('Shutdown save failed: ' + e.message); })
+        .then(function () { return Db.close(); })
+        .catch(function () { })
+        .then(function () { process.exit(0); });
 });
 
 getConfigFile(defaultConfigPath, function(defaultConfig) {
     getConfigFile(customConfigPath, function(localConfig) {
-        if(localConfig) {
-            main(localConfig);
-        } else if(defaultConfig) {
-            main(defaultConfig);
-        } else {
+        var config = localConfig || defaultConfig;
+        if (!config) {
             console.error("Server cannot start without any configuration file.");
             process.exit(1);
+            return;
         }
+        require('../db').init().then(function() {
+            main(config);
+        }).catch(function(e) {
+            console.error('Database initialization failed: ' + e.message);
+            process.exit(1);
+        });
     });
 });

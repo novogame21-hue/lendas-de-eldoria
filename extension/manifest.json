@@ -32,6 +32,8 @@
   ],
   "host_permissions": [
     "wss://lendas-de-eldoria-9ahj.onrender.com:443/*",
+    "https://lendas-de-eldoria-9ahj.onrender.com/*",
+    "http://localhost:*/*",
     "ws://localhost:*/*",
     "ws://127.0.0.1:*/*"
   ],
@@ -40,6 +42,6 @@
     "wss://*/*"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; worker-src 'self'; connect-src 'self' ws: wss:"
+    "extension_pages": "script-src 'self'; object-src 'self'; worker-src 'self'; connect-src 'self' ws: wss: https: http://localhost:*"
   }
 }

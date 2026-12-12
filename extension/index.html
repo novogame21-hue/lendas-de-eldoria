@@ -68,7 +68,25 @@ Mozilla presents an HTML5 mini-MMORPG by Little Workshop http://www.littleworksh
 	            </p>
 	            <div id="tilt"></div>
 	        </article>
-	        <section id="parchment" class="createcharacter">
+	        <section id="eldoria-auth" class="auth-login" aria-label="Acesso de jogador">
+            <div class="auth-frame">
+                <h2 id="auth-title">Entre em Eldoria</h2>
+                <p class="auth-subtitle">Sua lenda começa com uma conta.</p>
+                <label for="auth-username">Nome de usuário</label>
+                <input type="text" id="auth-username" maxlength="20" autocomplete="username" placeholder="Seu nome de usuário">
+                <label for="auth-password">Senha</label>
+                <input type="password" id="auth-password" maxlength="128" autocomplete="current-password" placeholder="Sua senha">
+                <label for="auth-confirm" class="auth-confirm">Confirme sua senha</label>
+                <input type="password" id="auth-confirm" class="auth-confirm" maxlength="128" autocomplete="new-password" placeholder="Repita sua senha">
+                <p id="auth-message" role="status"></p>
+                <div class="auth-actions">
+                    <button type="button" id="auth-submit">Entrar</button>
+                    <button type="button" id="auth-toggle" class="secondary">Criar conta</button>
+                </div>
+                <p class="auth-note">Nenhum dado pessoal é solicitado.</p>
+            </div>
+        </section>
+        <section id="parchment" class="createcharacter">
 	            <div class="parchment-left"></div>
 	            <div class="parchment-middle">
                     <article id="createcharacter">
@@ -213,7 +231,7 @@ Mozilla presents an HTML5 mini-MMORPG by Little Workshop http://www.littleworksh
 	            </div>
 	            <div class="parchment-right"></div>
 	        </section>
-        <footer id="eldoria-footer">Baseado em BrowserQuest · Mozilla · Little Workshop · Código MPL 2.0 · Conteúdo CC-BY-SA 3.0</footer>
+        <footer id="eldoria-footer"><button type="button" id="auth-logout" hidden>Sair da conta</button> Baseado em BrowserQuest · Mozilla · Little Workshop · Código MPL 2.0 · Conteúdo CC-BY-SA 3.0</footer>
 </div>
 <div id="container">
 		    <div id="canvasborder">
@@ -334,6 +352,7 @@ Mozilla presents an HTML5 mini-MMORPG by Little Workshop http://www.littleworksh
 		
         <!-- Manifest V3 forbids inline scripts: all logic lives in external files. -->
         <script src="js/extension-init.js"></script>
+        <script src="js/auth.js"></script>
         <script src="js/lib/log.js"></script>
         <!-- gametypes.js defines the global Types object used by many modules. -->
         <script src="js/lib/gametypes.js"></script>

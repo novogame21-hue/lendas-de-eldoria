@@ -379,7 +379,10 @@ define(['jquery', 'app'], function($, App) {
             	var key = e.which,
             	    $chat = $('#chatinput');
 
-                if($('#chatinput:focus').size() == 0 && $('#nameinput:focus').size() == 0) {
+                var authFocused = $('#auth-username:focus').size() > 0 ||
+                    $('#auth-password:focus').size() > 0 ||
+                    $('#auth-confirm:focus').size() > 0;
+                if($('#chatinput:focus').size() == 0 && $('#nameinput:focus').size() == 0 && !authFocused) {
                     if(key === 13) { // Enter
                         if(game.ready) {
                             $chat.focus();

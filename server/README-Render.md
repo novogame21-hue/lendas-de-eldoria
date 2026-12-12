@@ -32,6 +32,14 @@ O endereço de opções é salvo em `localStorage` e `chrome.storage.local`, por
 
 Alternativa sem interface: copiar `extension/config/config_public.json-dist` para `extension/config/config_local.json`, editar host/porta/secure e recarregar a extensão.
 
+## Banco de dados (etapa 2)
+
+O servidor usa PostgreSQL em produção. Defina `DATABASE_URL` no painel do Render (declarada em `render.yaml` com `sync: false`, portanto sem credenciais no repositório). O schema é criado automaticamente na inicialização.
+
+Para testes locais sem conta externa: `DB_DRIVER=pglite` e opcionalmente `PGLITE_DATA_DIR`. Nesse modo o PostgreSQL embarcado grava em disco e sobrevive a reinícios do processo.
+
+Endpoints de autenticação: `/api/register`, `/api/login`, `/api/logout`, `/api/me` e `/api/achievements`. O token de sessão vai no cabeçalho `Authorization: Bearer <token>` ou na query string do WebSocket (`?token=`).
+
 ## Observações
 
 - Não publique nem contrate o plano sem autorização.

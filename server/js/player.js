@@ -6,7 +6,14 @@ var cls = require("./lib/class"),
     Properties = require("./properties"),
     Formulas = require("./formulas"),
     check = require("./format").check,
+    Persistence = require("../persistence"),
     Types = require("../shared/js/gametypes");
+
+function parseJson(value, fallback) {
+    if(value == null) { return fallback; }
+    if(typeof value !== 'string') { return value; }
+    try { return JSON.parse(value); } catch(e) { return fallback; }
+}
 
 module.exports = Player = Character.extend({
     init: function(connection, worldServer) {
@@ -45,26 +52,62 @@ module.exports = Player = Character.extend({
             self.resetTimeout();
             
             if(action === Types.Messages.HELLO) {
-                var name = Utils.sanitize(message[1]);
-                
-                // If name was cleared by the sanitizer, give a default name.
-                // Always ensure that the name is not longer than a maximum length.
-                // (also enforced by the maxlength attribute of the name input element).
-                self.name = (name === "") ? "lorem ipsum" : name.substr(0, 15);
-                
-                self.kind = Types.Entities.WARRIOR;
-                self.equipArmor(message[2]);
-                self.equipWeapon(message[3]);
-                self.orientation = Utils.randomOrientation();
-                self.updateHitPoints();
-                self.updatePosition();
-                
-                self.server.addPlayer(self);
-                self.server.enter_callback(self);
+                (async function() {
+                    var account = self.connection.account;
+                    if(self.connection.authRequired && !account) {
+                        self.connection.close('Autenticação necessária para entrar no jogo.');
+                        return;
+                    }
 
-                self.send([Types.Messages.WELCOME, self.id, self.name, self.x, self.y, self.hitPoints]);
-                self.hasEnteredGame = true;
-                self.isDead = false;
+                    var saved = account ? await Persistence.load(account.id) : null,
+                        name = Utils.sanitize(message[1]),
+                        armor = saved ? Number(saved.armor) : 0,
+                        weapon = saved ? Number(saved.weapon) : 0;
+
+                    self.account = account;
+                    self.serverAchievements = parseJson(saved && saved.achievements, []);
+                    self.serverProgress = parseJson(saved && saved.progress, {});
+                    self.clientAchievements = parseJson(saved && saved.client_achievements, []);
+                    self.serverExtra = parseJson(saved && saved.extra, {});
+
+                    // Equipment is always validated and, for returning players,
+                    // taken from the database instead of the browser message.
+                    self.equipArmor(armor > 0 && Types.isArmor(armor) ? armor : Types.Entities.CLOTHARMOR);
+                    self.equipWeapon(weapon > 0 && Types.isWeapon(weapon) ? weapon : Types.Entities.SWORD1);
+                    self.name = (saved && saved.character_name)
+                        ? String(saved.character_name).substr(0, 15)
+                        : ((name === "") ? "lorem ipsum" : name.substr(0, 15));
+                    self.kind = Types.Entities.WARRIOR;
+                    self.orientation = Utils.randomOrientation();
+                    self.updateHitPoints();
+
+                    var hp = saved ? Number(saved.hit_points) : self.maxHitPoints;
+                    self.hitPoints = Number.isFinite(hp) && hp > 0
+                        ? Math.min(Math.round(hp), self.maxHitPoints)
+                        : self.maxHitPoints;
+
+                    var x = saved ? Number(saved.x) : null,
+                        y = saved ? Number(saved.y) : null;
+                    if(Number.isFinite(x) && Number.isFinite(y) && self.server.isValidPosition(x, y)) {
+                        self.setPosition(Math.round(x), Math.round(y));
+                    } else {
+                        self.updatePosition();
+                    }
+
+                    if(account && !saved) {
+                        await Persistence.save(account.id, Persistence.snapshotFromPlayer(self));
+                    }
+
+                    self.server.addPlayer(self);
+                    self.server.enter_callback(self);
+
+                    self.send([Types.Messages.WELCOME, self.id, self.name, self.x, self.y, self.hitPoints]);
+                    self.hasEnteredGame = true;
+                    self.isDead = false;
+                })().catch(function(error) {
+                    log.error('Falha ao carregar personagem: ' + (error && error.stack ? error.stack : error));
+                    self.connection.close('Não foi possível carregar seu personagem.');
+                });
             }
             else if(action === Types.Messages.WHO) {
                 message.shift();
@@ -219,6 +262,10 @@ module.exports = Player = Character.extend({
                 if(self.message_callback) {
                     self.message_callback(message);
                 }
+            }
+
+            if(self.hasEnteredGame && action !== Types.Messages.CHAT) {
+                Persistence.scheduleSave(self);
             }
         });
         

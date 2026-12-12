@@ -8,6 +8,18 @@
 (function () {
     'use strict';
 
+    /* Loads the packaged server configuration for modules that need it before
+       RequireJS starts (authentication UI and connection status). */
+    window.BQ_CONFIG_READY = new Promise(function (resolve) {
+        if (window.BQ_SERVER_CONFIG) { resolve(window.BQ_SERVER_CONFIG); return; }
+        fetch('config/config_local.json').then(function (response) {
+            return response.json();
+        }).then(function (config) {
+            window.BQ_SERVER_CONFIG = config;
+            resolve(config);
+        }).catch(function () { resolve(null); });
+    });
+
     // RequireJS configuration. The text plugin is bundled locally so the
     // config JSON files can be loaded as AMD dependencies without remote code.
     window.require = {
@@ -35,7 +47,7 @@
      */
     /* Real server state for the intro panel. A short-lived WebSocket probe
        reports whether the configured multiplayer server is reachable. */
-    (function showServerState() {
+    function showServerState() {
         var el = document.getElementById('eldoria-status');
         if (!el) { return; }
         var cfg = window.BQ_SERVER_CONFIG || {
@@ -77,7 +89,8 @@
             clearTimeout(timer);
             set('Servidor indisponível', false);
         };
-    })();
+    }
+    window.BQ_CONFIG_READY.then(showServerState);
 
     window.BQ_reconnect = function (host, port, secure) {
         if (window.BQ_reconnecting) {

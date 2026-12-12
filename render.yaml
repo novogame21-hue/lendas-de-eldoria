@@ -10,3 +10,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: AUTH_REQUIRED
+        value: 'true'
+      # Definido no painel do Render; nunca versionar a URL com credenciais.
+      - key: DATABASE_URL
+        sync: false

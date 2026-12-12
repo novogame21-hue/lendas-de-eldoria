@@ -46,7 +46,10 @@ define(['player', 'entityfactory', 'lib/bison'], function(Player, EntityFactory,
         },
         
         connect: function(dispatcherMode) {
-            var url = (this.secure ? "wss://" : "ws://") + this.host + ":" + this.port + "/",
+            var authToken = window.BQ_AUTH_TOKEN ||
+                    (window.localStorage ? localStorage.getItem('bq_auth_token') : '') || '',
+                url = (this.secure ? "wss://" : "ws://") + this.host + ":" + this.port + "/" +
+                    (authToken ? ("?token=" + encodeURIComponent(authToken)) : ""),
                 self = this;
             
             log.info("Tentando conectar ao servidor: "+url);

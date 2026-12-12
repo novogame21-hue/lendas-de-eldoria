@@ -1,0 +1,121 @@
+/*
+ * Database layer for Lendas de Eldoria.
+ *
+ * Production: real PostgreSQL through `pg`, configured by DATABASE_URL.
+ * Local tests: PGlite (embedded PostgreSQL) with on-disk persistence, enabled
+ * when DB_DRIVER=pglite or when DATABASE_URL is not set.
+ *
+ * No credentials are stored in source code or in the extension.
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+let pool = null;
+let pglite = null;
+let ready = null;
+
+const usesEmbedded = () => process.env.DB_DRIVER === 'pglite' || !process.env.DATABASE_URL;
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+    id BIGSERIAL PRIMARY KEY,
+    username VARCHAR(20) NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_login_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_idx ON users(lower(username));
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash CHAR(64) PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
+CREATE TABLE IF NOT EXISTS player_data (
+    user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    character_name VARCHAR(20) NOT NULL DEFAULT '',
+    hit_points INTEGER,
+    x INTEGER,
+    y INTEGER,
+    armor INTEGER,
+    weapon INTEGER,
+    achievements JSONB NOT NULL DEFAULT '[]'::jsonb,
+    progress JSONB NOT NULL DEFAULT '{}'::jsonb,
+    client_achievements JSONB NOT NULL DEFAULT '[]'::jsonb,
+    extra JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS login_attempts (
+    attempt_key VARCHAR(200) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS login_attempts_key_idx ON login_attempts(attempt_key);
+`;
+
+async function query(text, params) {
+    if (!ready) {
+        throw new Error('Database was not initialized');
+    }
+    await ready;
+    if (pool) {
+        return pool.query(text, params || []);
+    }
+    return pglite.query(text, params || []);
+}
+
+function init() {
+    if (ready) {
+        return ready;
+    }
+    ready = (async () => {
+        if (usesEmbedded()) {
+            const { PGlite } = require('@electric-sql/pglite');
+            const dataDir = process.env.PGLITE_DATA_DIR || path.join(__dirname, '..', '.data', 'pglite');
+            fs.mkdirSync(dataDir, { recursive: true });
+            pglite = new PGlite(dataDir);
+            await pglite.waitReady;
+            console.log('[INFO] Banco local (PGlite) em ' + dataDir);
+        } else {
+            const { Pool } = require('pg');
+            const ssl = process.env.DB_SSL === 'false' ? false : { rejectUnauthorized: false };
+            pool = new Pool({
+                connectionString: process.env.DATABASE_URL,
+                ssl,
+                max: Number(process.env.DB_POOL_MAX || 5),
+                connectionTimeoutMillis: 10000
+            });
+            console.log('[INFO] Banco PostgreSQL conectado via DATABASE_URL');
+        }
+        if (pool) { await pool.query(SCHEMA); }
+        else { await pglite.exec(SCHEMA); }
+    })().catch((e) => {
+        ready = null;
+        throw e;
+    });
+    return ready;
+}
+
+function hashToken(token) {
+    return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function newToken() {
+    return crypto.randomBytes(32).toString('hex');
+}
+
+module.exports = {
+    init,
+    query,
+    hashToken,
+    newToken,
+    usesEmbedded,
+    close: async function () {
+        if (pool) { await pool.end(); pool = null; }
+        if (pglite) { await pglite.close(); pglite = null; }
+        ready = null;
+    }
+};

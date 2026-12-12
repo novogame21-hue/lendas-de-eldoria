@@ -23,6 +23,8 @@ npm start
 
 Para executar localmente, use `ws://localhost:8000`. A variável `PORT` substitui a porta (definida automaticamente no Render). Endpoints: `/health` (disponibilidade) e `/status` (população por mundo). Consulte `server/README-Render.md` para detalhes da implantação.
 
+**Etapa 2 — autenticação e persistência:** cadastro/login com bcrypt, sessões, proteção a tentativas excessivas e tela em PT-BR integrada à identidade do jogo. O banco é configurado por `DATABASE_URL`; nunca versionar credenciais. Para testes locais sem serviço externo, use `DB_DRIVER=pglite`. Detalhes em `documentation/AUTENTICACAO_E_BANCO.md`.
+
 ## Créditos e licenças
 
 Baseado em **BrowserQuest**, criado por Little Workshop (Guillaume Lecollinet e Franck Lecollinet) para a Mozilla.

@@ -36,6 +36,18 @@ var Server = cls.Class.extend({
         this.error_callback = callback;
     },
 
+    onRequestApi: function (callback) {
+        this.api_callback = callback;
+    },
+
+    onAuthenticate: function (callback) {
+        this.auth_callback = callback;
+    },
+
+    onActiveConnection: function (callback) {
+        this.active_connection_callback = callback;
+    },
+
     broadcast: function (message) {
         throw 'Not implemented';
     },
@@ -169,7 +181,70 @@ WS.MultiVersionWebsocketServer = Server.extend({
         /* Health check / population status (Render uses /health as its probe). */
         self._startedAt = Date.now();
         this._httpServer = http.createServer(function (request, response) {
-            var path = new URL(request.url, 'http://localhost').pathname;
+            var parsed = new URL(request.url, 'http://localhost'),
+                path = parsed.pathname;
+
+            var cors = {
+                'Content-Type': 'application/json; charset=utf-8',
+                'Access-Control-Allow-Origin': request.headers.origin || '*',
+                'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+                'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+                'Cache-Control': 'no-store'
+            };
+
+            function sendJson(status, body) {
+                response.writeHead(status, cors);
+                response.end(JSON.stringify(body));
+            }
+
+            function readBody(callback) {
+                var chunks = [], size = 0;
+                request.on('data', function (chunk) {
+                    size += chunk.length;
+                    if (size > 65536) {
+                        callback({});
+                        return;
+                    }
+                    chunks.push(chunk);
+                });
+                request.on('end', function () {
+                    try {
+                        callback(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'));
+                    } catch (e) {
+                        callback({});
+                    }
+                });
+            }
+
+            if (path.indexOf('/api/') === 0) {
+                if (request.method === 'OPTIONS') {
+                    response.writeHead(204, cors);
+                    response.end();
+                    return;
+                }
+                if (!self.api_callback) {
+                    sendJson(503, { ok: false, mensagem: 'Autenticação indisponível.' });
+                    return;
+                }
+                var authHeader = request.headers.authorization || '',
+                    token = authHeader.indexOf('Bearer ') === 0
+                        ? authHeader.slice(7)
+                        : (parsed.searchParams.get('token') || '');
+                readBody(function (body) {
+                    self.api_callback(request.method, path, body || {}, {
+                        token: token,
+                        ip: (request.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+                            (request.connection && request.connection.remoteAddress) || ''
+                    }).then(function (result) {
+                        sendJson(result.status, result.body);
+                    }).catch(function (error) {
+                        log.error('API error: ' + (error && error.message));
+                        sendJson(500, { ok: false, mensagem: 'Erro interno do servidor.' });
+                    });
+                });
+                return;
+            }
+
             if (path === '/health') {
                 var players = null;
                 if (self.status_callback) {
@@ -207,13 +282,32 @@ WS.MultiVersionWebsocketServer = Server.extend({
         });
 
         this._wss = new WebSocket.Server({ server: this._httpServer });
-        this._wss.on('connection', function (socket) {
+        this._wss.on('connection', function (socket, request) {
             var connection = new WS.ModernWebSocketConnection(
-                self._createId(), socket, self);
-            if (self.connection_callback) {
-                self.connection_callback(connection);
-            }
+                self._createId(), socket, self),
+                token = '';
+            try {
+                token = new URL(request && request.url ? request.url : '/', 'http://localhost')
+                    .searchParams.get('token') || '';
+            } catch (e) { token = ''; }
+            connection.token = token;
+            connection.account = null;
             self.addConnection(connection);
+
+            function finish(account) {
+                connection.account = account || null;
+                if (account && self.active_connection_callback) {
+                    self.active_connection_callback(account.id, connection);
+                }
+                if (self.connection_callback) {
+                    self.connection_callback(connection);
+                }
+            }
+            if (self.auth_callback) {
+                Promise.resolve(self.auth_callback(token)).then(finish).catch(function () { finish(null); });
+            } else {
+                finish(null);
+            }
         });
 
         this._wss.on('error', function (error) {
