@@ -17,6 +17,7 @@ const Properties = require('./js/properties');
 const Items = require('./items');
 const Progression = require('./progression');
 const Attributes = require('./attributes');
+const Upgrades = require('./upgrades');
 const map = require('./maps/world_server.json');
 
 const modules = [];
@@ -184,6 +185,20 @@ registerModule({
                  WHERE user_id = $${keys.length + 1}`,
                 keys.map((k) => patch[k]).concat([id])
             );
+            // O equipamento administrativo é aplicado por categoria; limpa a
+            // instância anterior para não herdar um fortalecimento incorreto.
+            const uidPatch = {};
+            if (patch.weapon) { uidPatch.weapon_uid = ''; }
+            if (patch.armor) { uidPatch.armor_uid = ''; }
+            if (Object.keys(uidPatch).length) {
+                const uidKeys = Object.keys(uidPatch);
+                await db.query(
+                    `UPDATE player_data SET ${uidKeys.map((k, i) => k + '=$' + (i + 1)).join(', ')}
+                     WHERE user_id = $${uidKeys.length + 1}`,
+                    uidKeys.map((k) => uidPatch[k]).concat([id])
+                );
+                Object.assign(patch, uidPatch);
+            }
             if (patch.armor) {
                 await db.query('UPDATE player_data SET hit_points = $2 WHERE user_id = $1',
                     [id, maxHp(patch.armor)]);
@@ -351,11 +366,12 @@ registerModule({
             await ensureCharacter(id);
             const attrs = await Attributes.recalculate(id);
             const row = await getCharacter(id);
-            const equipment = [row.armor, row.weapon].map(k => Items.byKind(k)).filter(Boolean);
+            const equipment = Upgrades.equipmentForRow(row);
             return ok({
                 attributes: attrs, mana: row.mana, admin_bonuses: parseJson(row.admin_bonuses, {}),
                 equipment: equipment.map(i => ({
-                    id: i.id, name: i.name, rarity: i.rarity, bonuses: i.bonuses || {}
+                    id: i.id, name: i.name, rarity: i.rarity, upgrade: i.upgrade,
+                    bonuses: i.bonuses || {}
                 }))
             });
         }
@@ -406,6 +422,129 @@ registerModule({
             applyOnline(id, { attributes: attrs });
             await audit(ctx.user, id, 'attributes.recalculate', {}, ctx.meta);
             return ok({ attributes: attrs });
+        }
+    }]
+});
+
+registerModule({
+    id: 'upgrades',
+    routes: [{
+        method: 'GET',
+        pattern: /^\/api\/admin\/players\/(\d+)\/upgrades$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const row = await getCharacter(id);
+            return ok({
+                equipment: Upgrades.equipmentForRow(row),
+                crystals: Upgrades.crystals(row && row.inventory),
+                config: Upgrades.publicConfig(),
+                armor_uid: row ? row.armor_uid : null,
+                weapon_uid: row ? row.weapon_uid : null,
+                history: await Upgrades.history(id, 100)
+            });
+        }
+    }, {
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/upgrades\/set$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const level = Number(ctx.body.level);
+            if (!Number.isInteger(level) || level < 0 || level > Items.MAX_LEVEL) {
+                return fail(400, 'Nível de fortalecimento inválido.');
+            }
+            const result = await Upgrades.adminSetLevel(id, ctx.body.uid, level, 'admin');
+            if (!result.ok) { return fail(result.status || 400, result.mensagem); }
+            applyOnline(id, Object.assign({
+                inventory: result.inventory, attributes: result.attributes,
+                mana: result.mana
+            }, result.equipped || {}));
+            await markGenerated(id, ['inventory']);
+            await audit(ctx.user, id, 'upgrades.set',
+                { uid: ctx.body.uid, level: level }, ctx.meta);
+            return ok({
+                entry: result.entry, attributes: result.attributes,
+                equipment: Upgrades.equipmentForRow(Object.assign({}, await getCharacter(id)))
+            });
+        }
+    }, {
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/upgrades\/restore$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const result = await Upgrades.adminRestore(id, ctx.body.uid || null, 'admin');
+            if (!result.ok) { return fail(result.status || 400, result.mensagem); }
+            applyOnline(id, Object.assign({
+                inventory: result.inventory, attributes: result.attributes,
+                mana: result.mana
+            }, result.equipped || {}));
+            await markGenerated(id, ['inventory']);
+            await audit(ctx.user, id, 'upgrades.restore',
+                { uid: ctx.body.uid || null, restored: result.restored }, ctx.meta);
+            return ok({
+                restored: result.restored, attributes: result.attributes,
+                equipment: result.equipment
+            });
+        }
+    }, {
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/crystals$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const action = ctx.body.action === 'remove' ? 'remove' : 'add';
+            const qty = Number(ctx.body.qty);
+            if (!Number.isInteger(qty) || qty <= 0 || qty > 1000) {
+                return fail(400, 'Quantidade de cristais inválida.');
+            }
+            const result = await Upgrades.addCrystals(id, action === 'remove' ? -qty : qty, 'admin');
+            if (!result.ok) { return fail(result.status || 400, result.mensagem); }
+            applyOnline(id, {
+                inventory: result.inventory, attributes: result.attributes, mana: result.mana
+            });
+            await markGenerated(id, ['inventory']);
+            await audit(ctx.user, id, 'crystals.' + action,
+                { qty: qty, total: result.crystals }, ctx.meta);
+            return ok({ crystals: result.crystals, inventory: result.inventory });
+        }
+    }, {
+        method: 'POST',
+        pattern: /^\/api\/admin\/players\/(\d+)\/upgrades\/grant$/,
+        handler: async (ctx) => {
+            const id = Number(ctx.match[1]);
+            if (!await Auth.getUserById(id)) { return fail(404, 'Jogador não encontrado.'); }
+            await ensureCharacter(id);
+            const item = Items.get(ctx.body.item_id);
+            if (!Items.isEquipment(item)) { return fail(400, 'Equipamento inválido.'); }
+            const level = Number(ctx.body.level) || 0;
+            if (!Number.isInteger(level) || level < 0 || level > Items.MAX_LEVEL) {
+                return fail(400, 'Nível de fortalecimento inválido.');
+            }
+            const result = await Upgrades.adminGrant(id, item.id, level, !!ctx.body.equip, 'admin');
+            if (!result.ok) { return fail(result.status || 400, result.mensagem); }
+            applyOnline(id, Object.assign({
+                inventory: result.inventory, attributes: result.attributes,
+                mana: result.mana
+            }, result.equipped || {}));
+            if (result.equipped_now) {
+                await db.query('UPDATE player_data SET hit_points = LEAST(hit_points, $2) WHERE user_id = $1',
+                    [id, result.attributes.max_hp]);
+                applyOnline(id, { hit_points: Math.min(result.attributes.max_hp, 10000) });
+            }
+            await markGenerated(id, ['inventory']);
+            await audit(ctx.user, id, 'upgrades.grant',
+                { item_id: item.id, level: level, equip: !!ctx.body.equip, uid: result.entry && result.entry.uid },
+                ctx.meta);
+            return ok({
+                entry: result.entry, attributes: result.attributes,
+                equipment: Upgrades.equipmentForRow(await getCharacter(id))
+            });
         }
     }]
 });

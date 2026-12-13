@@ -10,7 +10,7 @@
         max_hp: 'Vida máxima', max_mana: 'Mana máxima',
         physical_attack: 'Ataque físico', magic_attack: 'Ataque mágico',
         physical_defense: 'Defesa física', magic_defense: 'Defesa mágica',
-        crit_chance: 'Chance de crítico', critical_damage: 'Dano crítico',
+        crit_chance: 'Chance de crítico', crit_damage: 'Dano crítico',
         accuracy: 'Precisão', evasion: 'Esquiva',
         attack_speed: 'Velocidade de ataque', move_speed: 'Velocidade de movimento'
     };
@@ -28,11 +28,12 @@
             return '<div class="char-row"><span>' + labels[key] + '</span><strong>' +
                 esc(a[key]) + '</strong></div>';
         }).join('');
-        var equips = (data.bonuses || []).map(function (b) {
+        var equips = (data.equipment || []).map(function (b) {
             var bonus = Object.keys(b.bonuses || {}).map(function (k) {
                 return (labels[k] || k) + ': +' + b.bonuses[k];
             }).join(', ');
-            return '<div class="char-item"><strong>' + esc(b.name) + '</strong> (' +
+            return '<div class="char-item">' + window.BQ_ICON.markup(b.icon || '', 24) + ' <strong>' +
+                esc(b.name) + (b.upgrade > 0 ? ' +' + b.upgrade : '') + '</strong> (' +
                 esc(b.rarity) + ')<br><span>' + esc(bonus || 'Sem bônus') + '</span></div>';
         }).join('');
         content.innerHTML = '<p><strong>' + esc(c.name) + '</strong> · Nível ' + esc(c.level) +

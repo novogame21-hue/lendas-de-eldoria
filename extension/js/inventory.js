@@ -1,4 +1,5 @@
-/* Inventário persistente — botão na barra e tecla I. */
+/* Inventário persistente — botão na barra e tecla I.
+ * Equipamentos possuem uid individual e nível de fortalecimento. */
 (function () {
     'use strict';
     var button = document.getElementById('inventorybutton'),
@@ -35,30 +36,44 @@
             detail.innerHTML = '<p>Selecione um item para ver seus detalhes.</p>';
             return;
         }
-        var r = rarity(item.rarity), attrs = Object.keys(item.attributes || {}).map(function (k) {
+        var r = rarity(item.rarity), upgrade = Number(entry.upgrade) || 0;
+        var attrs = Object.keys(item.attributes || {}).map(function (k) {
             return '<li>' + esc(k) + ': ' + esc(item.attributes[k]) + '</li>';
         }).join('');
-        detail.innerHTML = '<h3 style="color:' + r.color + '">' + esc(item.name) + '</h3>' +
+        detail.innerHTML = '<h3 style="color:' + r.color + '">' + esc(item.name) +
+            (upgrade > 0 ? ' +' + upgrade : '') + '</h3>' +
             '<p><strong>' + esc(r.label) + '</strong> · ' + esc(item.category) + '</p>' +
             '<p>' + esc(item.description) + '</p>' +
             '<ul>' + attrs + '</ul>' +
+            (upgrade > 0 ? '<p class="inv-upgrade">Fortalecimento: +' + upgrade + '</p>' : '') +
             (item.category === 'arma' || item.category === 'armadura'
                 ? '<button type="button" class="inv-action" id="inv-equip">Equipar</button>' +
+                  '<button type="button" class="inv-action" id="inv-upgrade">Fortalecer</button>' +
                   '<button type="button" class="inv-action" id="inv-unequip">Desequipar</button>'
                 : '');
         var eq = document.getElementById('inv-equip');
         if (eq) {
             eq.addEventListener('click', function () {
-                window.BQ_API('api/inventory/equip', 'POST', { item_id: item.id })
-                    .then(function () { say(item.name + ' equipado.'); window.BQ_PROGRESSION.refresh(); })
+                window.BQ_API('api/inventory/equip', 'POST', { uid: entry.uid, item_id: item.id })
+                    .then(function () {
+                        say(item.name + (upgrade > 0 ? ' +' + upgrade : '') + ' equipado.');
+                        window.BQ_PROGRESSION.refresh();
+                        return load();
+                    })
                     .catch(function (e) { say(e.message, true); });
+            });
+        }
+        var up = document.getElementById('inv-upgrade');
+        if (up) {
+            up.addEventListener('click', function () {
+                if (window.BQ_UPGRADE) { window.BQ_UPGRADE.open(entry.uid); }
             });
         }
         var un = document.getElementById('inv-unequip');
         if (un) {
             un.addEventListener('click', function () {
                 window.BQ_API('api/inventory/unequip', 'POST', { slot: item.category === 'arma' ? 'arma' : 'armadura' })
-                    .then(function () { say(item.name + ' desequipado.'); window.BQ_PROGRESSION.refresh(); })
+                    .then(function () { say(item.name + ' desequipado.'); window.BQ_PROGRESSION.refresh(); return load(); })
                     .catch(function (e) { say(e.message, true); });
             });
         }
@@ -74,10 +89,12 @@
         var html = '';
         for (var i = 0; i < slots; i++) {
             var entry = inv[i], item = entry && itemById(entry.id), r = item && rarity(item.rarity);
+            var upgrade = entry && Number(entry.upgrade) || 0;
             html += '<div class="inv-slot' + (entry ? ' filled' : '') + '" data-slot="' + i + '"' +
                 (r ? ' style="border-color:' + r.color + '"' : '') + '>' +
-                (item ? '<img src="' + esc(item.icon) + '" alt="">' +
+                (item ? window.BQ_ICON.markup(item.icon, 'fill') +
                     (entry.qty > 1 ? '<span class="inv-qty">' + entry.qty + '</span>' : '') +
+                    (upgrade > 0 ? '<span class="inv-plus">+' + upgrade + '</span>' : '') +
                     '<span class="inv-name">' + esc(item.name) + '</span>' : '') +
                 '</div>';
         }
@@ -88,6 +105,10 @@
                 showDetail(inv[index]);
             });
         });
+        if (selected && selected.uid) {
+            var current = inv.filter(function (e) { return e.uid === selected.uid; })[0];
+            if (current) { showDetail(current); }
+        }
     }
 
     function toggle() {

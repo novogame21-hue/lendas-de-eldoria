@@ -77,11 +77,27 @@ module.exports = Player = Character.extend({
                     self.introSeen = saved ? !!saved.intro_seen : false;
                     self.inventory = Items.normalizeInventory(parseJson(saved && saved.inventory, []));
                     self.adminBonuses = parseJson(saved && saved.admin_bonuses, {});
+                    var savedArmorUid = saved ? saved.armor_uid : null,
+                        savedWeaponUid = saved ? saved.weapon_uid : null;
+                    var armorEntry = Items.equippedEntry(self.inventory, savedArmorUid, armor),
+                        weaponEntry = Items.equippedEntry(self.inventory, savedWeaponUid, weapon);
+                    self.armorUid = savedArmorUid === '' ? '' : (armorEntry ? armorEntry.uid : null);
+                    self.weaponUid = savedWeaponUid === '' ? '' : (weaponEntry ? weaponEntry.uid : null);
+                    if (!saved) {
+                        // Personagem novo: os equipamentos iniciais não são
+                        // instâncias do inventário; marca os slots como vazios.
+                        self.armorUid = '';
+                        self.weaponUid = '';
+                    }
+                    self.armorUpgrade = armorEntry ? Items.levelOf(armorEntry) : 0;
+                    self.weaponUpgrade = weaponEntry ? Items.levelOf(weaponEntry) : 0;
                     self.mana = saved && saved.mana != null
                         ? Math.max(0, Number(saved.mana))
                         : null;
                     self.attributes = Attributes.compute({
-                        level: self.level, armor: self.armor, weapon: self.weapon,
+                        level: self.level, armor: armor, weapon: weapon,
+                        armor_upgrade: self.armorUpgrade,
+                        weapon_upgrade: self.weaponUpgrade,
                         admin_bonuses: self.adminBonuses
                     });
                     self.powerCombat = self.attributes.power_combat;
@@ -90,8 +106,10 @@ module.exports = Player = Character.extend({
 
                     // Equipment is always validated and, for returning players,
                     // taken from the database instead of the browser message.
-                    self.equipArmor(armor > 0 && Types.isArmor(armor) ? armor : Types.Entities.CLOTHARMOR);
-                    self.equipWeapon(weapon > 0 && Types.isWeapon(weapon) ? weapon : Types.Entities.SWORD1);
+                    self.equipArmor(armor > 0 && Types.isArmor(armor) ? armor : Types.Entities.CLOTHARMOR,
+                        self.armorUid, self.armorUpgrade);
+                    self.equipWeapon(weapon > 0 && Types.isWeapon(weapon) ? weapon : Types.Entities.SWORD1,
+                        self.weaponUid, self.weaponUpgrade);
                     self.name = (saved && saved.character_name)
                         ? String(saved.character_name).substr(0, 15)
                         : ((name === "") ? "lorem ipsum" : name.substr(0, 15));
@@ -405,15 +423,19 @@ module.exports = Player = Character.extend({
         });
     },
     
-    equipArmor: function(kind) {
+    equipArmor: function(kind, uid, upgrade) {
         this.armor = kind;
         this.armorLevel = Properties.getArmorLevel(kind);
+        if (uid !== undefined) { this.armorUid = uid === '' ? '' : (uid || null); }
+        if (upgrade !== undefined) { this.armorUpgrade = Math.max(0, Number(upgrade) || 0); }
         this.refreshAttributes();
     },
 
-    equipWeapon: function(kind) {
+    equipWeapon: function(kind, uid, upgrade) {
         this.weapon = kind;
         this.weaponLevel = Properties.getWeaponLevel(kind);
+        if (uid !== undefined) { this.weaponUid = uid === '' ? '' : (uid || null); }
+        if (upgrade !== undefined) { this.weaponUpgrade = Math.max(0, Number(upgrade) || 0); }
         this.refreshAttributes();
     },
 
@@ -422,6 +444,8 @@ module.exports = Player = Character.extend({
             level: this.level || 1,
             armor: this.armor,
             weapon: this.weapon,
+            armor_upgrade: this.armorUpgrade || 0,
+            weapon_upgrade: this.weaponUpgrade || 0,
             admin_bonuses: this.adminBonuses || {}
         });
         this.powerCombat = this.attributes.power_combat;

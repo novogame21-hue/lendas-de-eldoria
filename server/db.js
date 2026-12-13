@@ -64,6 +64,8 @@ ALTER TABLE player_data ADD COLUMN IF NOT EXISTS attributes JSONB NOT NULL DEFAU
 ALTER TABLE player_data ADD COLUMN IF NOT EXISTS admin_bonuses JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE player_data ADD COLUMN IF NOT EXISTS power_combat INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE player_data ADD COLUMN IF NOT EXISTS admin_generated JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE player_data ADD COLUMN IF NOT EXISTS weapon_uid TEXT;
+ALTER TABLE player_data ADD COLUMN IF NOT EXISTS armor_uid TEXT;
 CREATE TABLE IF NOT EXISTS admin_actions (
     id BIGSERIAL PRIMARY KEY,
     admin_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -74,6 +76,18 @@ CREATE TABLE IF NOT EXISTS admin_actions (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS admin_actions_created_idx ON admin_actions(created_at DESC);
+CREATE TABLE IF NOT EXISTS upgrade_history (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item_id TEXT NOT NULL,
+    item_uid TEXT NOT NULL,
+    from_level INTEGER NOT NULL,
+    to_level INTEGER NOT NULL,
+    cost INTEGER NOT NULL DEFAULT 0,
+    source TEXT NOT NULL DEFAULT 'player',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS upgrade_history_user_idx ON upgrade_history(user_id, id DESC);
 `;
 
 async function query(text, params) {
@@ -85,6 +99,28 @@ async function query(text, params) {
         return pool.query(text, params || []);
     }
     return pglite.query(text, params || []);
+}
+
+/* Transação atômica para PostgreSQL (pool) e PGlite (testes locais).
+ * O callback recebe um objeto com `query(text, params)`. */
+async function transaction(fn) {
+    if (!ready) { throw new Error('Database was not initialized'); }
+    await ready;
+    if (pool) {
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN');
+            const result = await fn({ query: (text, params) => client.query(text, params || []) });
+            await client.query('COMMIT');
+            return result;
+        } catch (e) {
+            try { await client.query('ROLLBACK'); } catch (rollbackError) { /* ignore */ }
+            throw e;
+        } finally {
+            client.release();
+        }
+    }
+    return pglite.transaction((tx) => fn({ query: (text, params) => tx.query(text, params || []) }));
 }
 
 function init() {
@@ -135,6 +171,7 @@ function newToken() {
 module.exports = {
     init,
     query,
+    transaction,
     hashToken,
     newToken,
     usesEmbedded,

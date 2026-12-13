@@ -4,6 +4,7 @@
 const db = require('./db');
 const config = require('./config/attributes.json');
 const Items = require('./items');
+const Upgrades = require('./upgrades');
 
 const KEYS = Object.keys(config.base);
 let liveUpdater = null;
@@ -32,13 +33,17 @@ function compute(state) {
         out[key] = num(config.base[key]) + num(config.per_level[key]) * (level - 1);
     });
 
-    [state.armor, state.weapon].forEach(function (kind) {
-        const item = Items.byKind(kind);
+    [
+        { kind: state.armor, upgrade: state.armor_upgrade },
+        { kind: state.weapon, upgrade: state.weapon_upgrade }
+    ].forEach(function (slot) {
+        const item = Items.byKind(slot.kind);
         if (!item || !item.bonuses) { return; }
         const mult = num(config.rarity_multiplier[item.rarity]) || 1;
+        const upgradeBonus = Upgrades.upgradeBonus(item, slot.upgrade);
         Object.keys(item.bonuses).forEach(function (key) {
             if (KEYS.indexOf(key) < 0) { return; }
-            out[key] += num(item.bonuses[key]) * mult;
+            out[key] += num(item.bonuses[key]) * mult + num(upgradeBonus[key]);
         });
     });
 
@@ -66,11 +71,28 @@ function compute(state) {
     return out;
 }
 
+/* Calcula os atributos a partir de uma linha de player_data, resolvendo as
+ * instâncias equipadas pelo uid persistido (com fallback por `kind`). */
+function computeForRow(row) {
+    if (!row) { return null; }
+    const inventory = Items.normalizeInventory(row.inventory);
+    const armorEntry = Items.equippedEntry(inventory, row.armor_uid, row.armor);
+    const weaponEntry = Items.equippedEntry(inventory, row.weapon_uid, row.weapon);
+    return compute({
+        level: row.level,
+        armor: row.armor,
+        weapon: row.weapon,
+        armor_upgrade: armorEntry ? Items.levelOf(armorEntry) : 0,
+        weapon_upgrade: weaponEntry ? Items.levelOf(weaponEntry) : 0,
+        admin_bonuses: row.admin_bonuses
+    });
+}
+
 async function recalculate(userId) {
     const r = await db.query('SELECT * FROM player_data WHERE user_id = $1', [userId]);
     const row = r.rows[0];
     if (!row) { return null; }
-    const attrs = compute(row);
+    const attrs = computeForRow(row);
     await db.query(
         `UPDATE player_data SET attributes = $2, power_combat = $3,
          mana = LEAST(GREATEST($4, 0), $5) WHERE user_id = $1`,
@@ -93,7 +115,7 @@ function combatRoll(attackerAttrs, defenderAttrs) {
     const crit = Math.random() * 100 < clamp(num(a.crit_chance), 0, c.crit_chance_max);
     const variance = c.variance_min + Math.random() * (c.variance_max - c.variance_min);
     const attack = crit
-        ? num(a.physical_attack) * (1 + num(a.critical_damage) / 100)
+        ? num(a.physical_attack) * (1 + num(a.crit_damage) / 100)
         : num(a.physical_attack);
     const defense = num(d.physical_defense) / c.defense_divisor;
     const damage = Math.max(c.min_damage,
@@ -102,7 +124,7 @@ function combatRoll(attackerAttrs, defenderAttrs) {
 }
 
 module.exports = {
-    compute, recalculate, combatRoll, setLiveUpdater,
+    compute, computeForRow, recalculate, combatRoll, setLiveUpdater,
     keys: function () { return KEYS.slice(); },
     config
 };

@@ -589,7 +589,7 @@ body.intro #admin-panel #admin-message.erro { color: #ff9b7a; }
 }
 
 /* Etapa 5 — ficha de atributos e poder de combate. */
-#attributesbutton { background-image: url('../img/1/mailarmor.png'); background-size: 18px 18px; background-repeat: no-repeat; background-position: center; }
+#attributesbutton { background-image: url('../img/1/icon-armor.png'); background-size: 18px 18px; background-repeat: no-repeat; background-position: center; }
 #character-panel {
     position: fixed;
     top: 50%; left: 50%;
@@ -632,3 +632,153 @@ body.intro #admin-panel #admin-message.erro { color: #ff9b7a; }
 #character-content .char-equip { display: flex; gap: 10px; flex-wrap: wrap; }
 #character-content .char-item { border: 1px solid rgba(201,164,92,0.5); padding: 6px; min-width: 150px; }
 #character-content .char-item img { width: 24px; height: 24px; vertical-align: middle; image-rendering: pixelated; }
+
+/* Etapa 6 — fortalecimento de equipamentos e Cristal da Evolução. */
+/* Ícones recortados das folhas de sprite (js/ui-icons.js). */
+.ui-icon {
+    display: inline-block;
+    flex: 0 0 auto;
+    vertical-align: middle;
+    background-repeat: no-repeat;
+    background-position: 0 0;
+    image-rendering: pixelated;
+}
+.ui-icon-fill {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    background-size: auto 100%;
+}
+
+#upgradebutton { background-image: url('../img/1/item-cristal_evolucao.png'); background-size: 18px 18px; background-repeat: no-repeat; background-position: center; }
+
+/* Os botões de inventário, atributos e fortalecimento são absolutos dentro da
+ * barra; sem coordenadas próprias eles se sobrepunham (um interceptava o
+ * clique do outro). Posiciona-os à esquerda dos botões de chat, acompanhando
+ * as escalas definidas em main.css. */
+#inventorybutton, #attributesbutton, #upgradebutton { background-repeat: no-repeat; background-position: center; }
+#inventorybutton { left: 744px; top: 2px; background-size: 18px 18px; }
+#attributesbutton { left: 774px; top: 2px; background-size: 16px 16px; }
+#upgradebutton { left: 804px; top: 2px; background-size: 16px 16px; }
+@media screen and (min-width: 1501px) {
+    #inventorybutton { left: 1128px; top: 3px; background-size: 26px 26px; }
+    #attributesbutton { left: 1173px; top: 3px; background-size: 24px 24px; }
+    #upgradebutton { left: 1218px; top: 3px; background-size: 24px 24px; }
+}
+@media screen and (max-width: 1000px) {
+    #inventorybutton { left: 378px; top: 1px; background-size: 12px 12px; }
+    #attributesbutton { left: 392px; top: 1px; background-size: 11px 11px; }
+    #upgradebutton { left: 406px; top: 1px; background-size: 11px 11px; }
+}
+@media screen and (max-width: 800px) {
+    #inventorybutton { left: 264px; top: 2px; background-size: 16px 16px; }
+    #attributesbutton { left: 294px; top: 2px; background-size: 15px 15px; }
+    #upgradebutton { left: 324px; top: 2px; background-size: 15px 15px; }
+}
+/* Telas largas e baixas usam a barra em escala 960 (main.css). */
+@media screen and (min-width: 1501px) and (max-height: 870px) {
+    #inventorybutton { left: 744px; top: 2px; background-size: 18px 18px; }
+    #attributesbutton { left: 774px; top: 2px; background-size: 16px 16px; }
+    #upgradebutton { left: 804px; top: 2px; background-size: 16px 16px; }
+}
+.inv-plus {
+    position: absolute; left: 2px; top: 1px;
+    color: #9ef2ff; font-size: 10px; font-weight: bold;
+    text-shadow: 0 1px 2px #000, 0 0 6px rgba(80, 220, 240, 0.8);
+}
+.inv-upgrade { color: #9ef2ff; font-size: 12px; }
+#upgrade-panel {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(880px, 95vw);
+    max-height: 88vh;
+    overflow: auto;
+    background: rgba(12, 9, 8, 0.97);
+    border: 2px solid #e0b45f;
+    border-radius: 8px;
+    padding: 16px 20px;
+    color: #f0dfb8;
+    font-family: Georgia, serif;
+    z-index: 470;
+}
+#upgrade-panel.hidden { display: none !important; }
+.upg-header { display: flex; justify-content: space-between; align-items: center; }
+.upg-header h2 { margin: 0; color: #e8c576; font-size: 22px; }
+.upg-close {
+    padding: 6px 12px;
+    border: 1px solid #e0b45f;
+    border-radius: 3px;
+    background: linear-gradient(#7c5a25, #4a3315);
+    color: #fff2cf;
+    font-family: inherit;
+    cursor: pointer;
+}
+.upg-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.upg-choice {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 8px;
+    border: 1px solid rgba(201, 164, 92, 0.55);
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #f0dfb8;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.upg-choice img { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; }
+.upg-choice b { color: #9ef2ff; }
+.upg-choice:hover { background: rgba(201, 164, 92, 0.16); }
+.upg-choice.active { background: rgba(201, 164, 92, 0.28); box-shadow: 0 0 0 1px #f0cf82 inset, 0 0 12px rgba(240, 207, 130, 0.35); }
+.upg-detail { border-top: 1px solid rgba(201, 164, 92, 0.4); padding-top: 10px; }
+.upg-title { display: flex; gap: 12px; align-items: center; }
+.upg-title img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; background: rgba(0,0,0,0.35); border: 1px solid rgba(201,164,92,0.35); }
+.upg-title .ui-icon { background-color: rgba(0,0,0,0.35); border: 1px solid rgba(201,164,92,0.35); }
+.upg-title h3 { margin: 0 0 2px; font-size: 20px; }
+.upg-title p { margin: 0; font-size: 12px; color: #cbbd97; }
+.upg-levels { display: flex; align-items: center; gap: 16px; margin: 12px 0; font-size: 15px; }
+.upg-levels strong { color: #ffe08a; font-size: 22px; }
+.upg-arrow { color: #c9a45c; font-size: 22px; }
+.upg-attrs { border: 1px solid rgba(201, 164, 92, 0.35); padding: 6px 10px; border-radius: 4px; background: rgba(0,0,0,0.28); }
+.upg-row { display: grid; grid-template-columns: 1fr 90px 90px; gap: 8px; padding: 3px 0; border-bottom: 1px solid rgba(201,164,92,0.16); font-size: 13px; }
+.upg-row:last-child { border-bottom: none; }
+.upg-row span, .upg-row strong { text-align: right; }
+.upg-row span:first-child { text-align: left; }
+.upg-row strong { color: #9fe08a; }
+.upg-head { color: #d8b866; font-weight: bold; border-bottom: 1px solid rgba(201,164,92,0.4); }
+.upg-cost { margin: 12px 0; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.upg-cost img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; vertical-align: middle; }
+.upg-cost strong { color: #9ef2ff; }
+.upg-apply {
+    padding: 10px 20px;
+    border: 2px solid #f0cf82;
+    border-radius: 4px;
+    background: linear-gradient(#8c6529, #4a3315);
+    color: #fff2cf;
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+}
+.upg-apply:hover:not([disabled]) { background: linear-gradient(#a5772f, #5a3f1a); }
+.upg-apply[disabled] { opacity: 0.45; cursor: not-allowed; }
+.upg-note { font-size: 12px; color: #cfc09a; margin: 8px 0 0; }
+.upg-note.erro { color: #ff9b7a; }
+.upg-empty { padding: 18px; border: 1px dashed rgba(201,164,92,0.45); text-align: center; color: #cbbd97; }
+#upgrade-message { min-height: 1.2em; color: #9fd79b; font-size: 13px; }
+#upgrade-message.erro { color: #ff9b7a; }
+.upg-flash {
+    position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 480;
+    background: radial-gradient(circle at 50% 45%, rgba(158, 242, 255, 0.55), rgba(80, 200, 230, 0.12) 45%, transparent 65%);
+}
+.upg-flash.active { animation: upg-flash 900ms ease-out; }
+@keyframes upg-flash {
+    0% { opacity: 0; transform: scale(0.82); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.15); }
+}
+@media (max-width: 700px) {
+    #upgrade-panel { padding: 12px; }
+    .upg-row { grid-template-columns: 1fr 64px 64px; }
+    .upg-title h3 { font-size: 17px; }
+}

@@ -394,6 +394,135 @@
     });
 
     registerPanelModule({
+        id: 'upgrades',
+        label: 'Fortalecimento',
+        render: async function (el) {
+            el.innerHTML = '<label>Jogador</label>' + playerOptions() +
+                '<div id="adm-upg-summary"></div>' +
+                '<h3>Equipamentos do personagem</h3><div id="adm-upg-list"></div>' +
+                '<h3>Alterar nível de fortalecimento</h3>' +
+                '<select id="adm-upg-uid"></select> ' +
+                '<label>Nível</label><input id="adm-upg-level" type="number" min="0" value="0">' +
+                ' <button type="button" class="admin-action" id="adm-upg-set">Aplicar</button>' +
+                ' <button type="button" class="admin-action" id="adm-upg-restore-one">Restaurar selecionado</button>' +
+                ' <button type="button" class="admin-action" id="adm-upg-restore-all">Restaurar todos</button>' +
+                '<h3>Cristais da Evolução</h3>' +
+                '<label>Quantidade</label><input id="adm-crystal-qty" type="number" min="1" value="1">' +
+                ' <button type="button" class="admin-action" id="adm-crystal-add">Adicionar</button>' +
+                ' <button type="button" class="admin-action" id="adm-crystal-remove">Remover</button>' +
+                '<h3>Testar equipamento fortalecido</h3>' +
+                '<select id="adm-upg-item"></select> ' +
+                '<label>Nível</label><input id="adm-upg-grant-level" type="number" min="0" value="1">' +
+                ' <label><input id="adm-upg-equip" type="checkbox" checked> equipar</label>' +
+                ' <button type="button" class="admin-action" id="adm-upg-grant">Conceder</button>' +
+                '<h3>Custos e bônus configurados</h3><div id="adm-upg-config"></div>' +
+                '<h3>Histórico de fortalecimento</h3><div id="adm-upg-history"></div>';
+
+            var catalog = await request('api/admin/catalog');
+            var equipItems = (catalog.items || []).filter(function (i) {
+                return i.category === 'arma' || i.category === 'armadura';
+            });
+            document.getElementById('adm-upg-item').innerHTML = equipItems.map(function (i) {
+                return '<option value="' + escapeHtml(i.id) + '">' + escapeHtml(i.name) +
+                    ' (' + escapeHtml(i.category) + ' · ' + escapeHtml(i.rarity) + ')</option>';
+            }).join('');
+
+            var load = async function () {
+                var p = selectedPlayer(); if (!p) { return; }
+                var r = await request('api/admin/players/' + p.id + '/upgrades');
+                var equipment = r.equipment || [];
+                document.getElementById('adm-upg-summary').innerHTML =
+                    '<p><strong>Cristais da Evolução:</strong> ' + escapeHtml(r.crystals) +
+                    ' · <strong>Equipados:</strong> ' +
+                    escapeHtml((r.weapon_uid || '—') + ' / ' + (r.armor_uid || '—')) + '</p>';
+                document.getElementById('adm-upg-list').innerHTML = equipment.length
+                    ? '<table><thead><tr><th>UID</th><th>Equipamento</th><th>Raridade</th>' +
+                      '<th>Nível</th><th>Equipado</th></tr></thead><tbody>' +
+                      equipment.map(function (e) {
+                          return '<tr><td>' + escapeHtml(e.uid) + '</td><td>' + escapeHtml(e.name) +
+                              '</td><td>' + escapeHtml(e.rarity) + '</td><td>+' + escapeHtml(e.upgrade) +
+                              '</td><td>' + (e.equipped ? 'Sim' : '—') + '</td></tr>';
+                      }).join('') + '</tbody></table>'
+                    : '<p>Nenhum equipamento no inventário.</p>';
+                document.getElementById('adm-upg-uid').innerHTML = equipment.map(function (e) {
+                    return '<option value="' + escapeHtml(e.uid) + '">' + escapeHtml(e.name) +
+                        ' +' + escapeHtml(e.upgrade) + ' [' + escapeHtml(e.uid) + ']</option>';
+                }).join('');
+                var config = r.config || {};
+                var bonusRows = Object.keys(config.bonus_per_level || {}).map(function (category) {
+                    return '<div class="admin-badge">' + escapeHtml(category) + ': ' +
+                        escapeHtml(JSON.stringify(config.bonus_per_level[category])) + '</div>';
+                }).join('');
+                document.getElementById('adm-upg-config').innerHTML =
+                    '<p>Cristal: ' + escapeHtml(config.crystal_item_id) +
+                    ' · Raridade multiplica bônus: ' + (config.use_rarity_multiplier ? 'sim' : 'não') +
+                    ' · Baú: ' + escapeHtml((config.drop && config.drop.chest_chance) || 0) + '</p>' +
+                    '<p><strong>Custos por nível (1–10)</strong></p>' +
+                    '<div class="admin-badge">Arma: ' + escapeHtml((config.sample_costs.arma || []).join(' · ')) + '</div>' +
+                    '<div class="admin-badge">Armadura: ' + escapeHtml((config.sample_costs.armadura || []).join(' · ')) + '</div>' +
+                    bonusRows;
+                document.getElementById('adm-upg-history').innerHTML = (r.history || []).length
+                    ? '<table><thead><tr><th>Data</th><th>Equipamento</th><th>De</th><th>Para</th>' +
+                      '<th>Custo</th><th>Origem</th></tr></thead><tbody>' +
+                      r.history.map(function (h) {
+                          return '<tr><td>' + escapeHtml(h.created_at) + '</td><td>' +
+                              escapeHtml(h.item_id) + '</td><td>+' + escapeHtml(h.from_level) +
+                              '</td><td>+' + escapeHtml(h.to_level) + '</td><td>' + escapeHtml(h.cost) +
+                              '</td><td>' + escapeHtml(h.source) + '</td></tr>';
+                      }).join('') + '</tbody></table>'
+                    : '<p>Nenhum fortalecimento registrado.</p>';
+            };
+            var selectedUid = function () {
+                return document.getElementById('adm-upg-uid').value || null;
+            };
+            var after = function (promise, label) {
+                promise.then(function () { say(label); return load(); })
+                    .catch(function (e) { say(e.message, true); });
+            };
+            document.getElementById('admin-player').addEventListener('change', function () {
+                load().catch(function (e) { say(e.message, true); });
+            });
+            document.getElementById('adm-upg-set').addEventListener('click', function () {
+                var p = selectedPlayer(), uid = selectedUid(); if (!p || !uid) { return; }
+                after(request('api/admin/players/' + p.id + '/upgrades/set', 'POST', {
+                    uid: uid, level: Number(document.getElementById('adm-upg-level').value)
+                }), 'Fortalecimento alterado.');
+            });
+            document.getElementById('adm-upg-restore-one').addEventListener('click', function () {
+                var p = selectedPlayer(), uid = selectedUid(); if (!p || !uid) { return; }
+                after(request('api/admin/players/' + p.id + '/upgrades/restore', 'POST', { uid: uid }),
+                    'Fortalecimento restaurado.');
+            });
+            document.getElementById('adm-upg-restore-all').addEventListener('click', function () {
+                var p = selectedPlayer(); if (!p) { return; }
+                after(request('api/admin/players/' + p.id + '/upgrades/restore', 'POST', {}),
+                    'Todos os fortalecimentos restaurados.');
+            });
+            document.getElementById('adm-crystal-add').addEventListener('click', function () {
+                var p = selectedPlayer(); if (!p) { return; }
+                after(request('api/admin/players/' + p.id + '/crystals', 'POST', {
+                    action: 'add', qty: Number(document.getElementById('adm-crystal-qty').value)
+                }), 'Cristais adicionados.');
+            });
+            document.getElementById('adm-crystal-remove').addEventListener('click', function () {
+                var p = selectedPlayer(); if (!p) { return; }
+                after(request('api/admin/players/' + p.id + '/crystals', 'POST', {
+                    action: 'remove', qty: Number(document.getElementById('adm-crystal-qty').value)
+                }), 'Cristais removidos.');
+            });
+            document.getElementById('adm-upg-grant').addEventListener('click', function () {
+                var p = selectedPlayer(); if (!p) { return; }
+                after(request('api/admin/players/' + p.id + '/upgrades/grant', 'POST', {
+                    item_id: document.getElementById('adm-upg-item').value,
+                    level: Number(document.getElementById('adm-upg-grant-level').value),
+                    equip: document.getElementById('adm-upg-equip').checked
+                }), 'Equipamento de teste concedido.');
+            });
+            await load();
+        }
+    });
+
+    registerPanelModule({
         id: 'audit',
         label: 'Auditoria',
         render: async function (el) {

@@ -200,7 +200,8 @@ function closeActiveConnection(userId) {
 
 async function handleApi(method, path, body, meta) {
     if (path === '/api/character' || path === '/api/items' || path === '/api/attributes' ||
-        path.indexOf('/api/inventory/') === 0 || path.indexOf('/api/intro/') === 0) {
+        path.indexOf('/api/inventory/') === 0 || path.indexOf('/api/intro/') === 0 ||
+        path.indexOf('/api/upgrades') === 0) {
         return require('./gameapi').handle(method, path, body, meta);
     }
     if (path.indexOf('/api/admin/') === 0) {

@@ -248,6 +248,7 @@ Mozilla presents an HTML5 mini-MMORPG by Little Workshop http://www.littleworksh
 </div>
 <section id="inventory-panel" class="hidden" aria-label="Inventário"><div class="inv-frame"><div class="inv-header"><h2>Inventário de Eldoria</h2><button type="button" id="inventory-close" class="inv-close">Fechar</button></div><div id="inventory-grid"></div><div id="inventory-detail"><p>Selecione um item para ver seus detalhes.</p></div><p id="inventory-message" role="status"></p></div></section><section id="story-intro" class="hidden" aria-label="História de Eldoria"><div class="story-frame"><h2>A Queda do Cristal Primordial</h2><p>Há mil anos, Eldoria prosperava sob a luz do Cristal Primordial. Uma força sombria fragmentou o cristal e espalhou seus pedaços pelo reino, corrompendo criaturas e erguendo trevas sobre as antigas estradas.</p><p>Você é um aventureiro desconhecido. Explore, cumpra missões, descubra segredos, fabrique equipamentos e recupere os fragmentos perdidos. Dos fragmentos nascerão os raros Cristais da Evolução, capazes de fortalecer equipamentos no futuro.</p><button type="button" id="story-skip">Pular introdução</button></div></section>
 <section id="character-panel" class="hidden" aria-label="Atributos do personagem"><div class="char-frame"><div class="char-header"><h2>Ficha do Personagem</h2><button type="button" id="character-close" class="char-close">Fechar</button></div><div id="character-content"></div></div></section>
+<section id="upgrade-panel" class="hidden" aria-label="Fortalecimento de equipamentos"><div class="upg-frame"><div class="upg-header"><h2>Forja do Cristal</h2><button type="button" id="upgrade-close" class="upg-close">Fechar</button></div><div id="upgrade-content"><p>Carregando equipamentos…</p></div><p id="upgrade-message" role="status"></p></div></section>
 <div id="container">
 		    <div id="canvasborder">
 		        <article id="instructions" class="clickable">
@@ -320,6 +321,7 @@ Mozilla presents an HTML5 mini-MMORPG by Little Workshop http://www.littleworksh
                     <div id="barbuttons">
                         <div id="inventorybutton" class="barbutton clickable" title="Inventário (I)"></div>
                         <div id="attributesbutton" class="barbutton clickable" title="Atributos (C)"></div>
+                        <div id="upgradebutton" class="barbutton clickable" title="Fortalecimento (U)"></div>
                         <div id="chatbutton" class="barbutton clickable"></div>
                         <div id="achievementsbutton" class="barbutton clickable"></div>
                         <div id="helpbutton" class="barbutton clickable"></div>
@@ -374,9 +376,11 @@ Mozilla presents an HTML5 mini-MMORPG by Little Workshop http://www.littleworksh
         <script src="js/auth.js"></script>
         <script src="js/admin.js"></script>
         <script src="js/gameapi-client.js"></script>
+        <script src="js/ui-icons.js"></script>
         <script src="js/progression.js"></script>
         <script src="js/inventory.js"></script>
         <script src="js/character-panel.js"></script>
+        <script src="js/upgrade-panel.js"></script>
         <script src="js/lib/log.js"></script>
         <!-- gametypes.js defines the global Types object used by many modules. -->
         <script src="js/lib/gametypes.js"></script>

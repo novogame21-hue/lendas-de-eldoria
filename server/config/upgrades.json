@@ -1,0 +1,32 @@
+{
+  "crystal_item_id": "cristal_evolucao",
+  "costs": {
+    "arma": {
+      "base": 1,
+      "growth": 1.45,
+      "overrides": { "1": 1, "2": 2, "3": 3, "4": 4, "5": 5 }
+    },
+    "armadura": {
+      "base": 1,
+      "growth": 1.4,
+      "overrides": { "1": 1, "2": 2, "3": 3, "4": 4, "5": 5 }
+    }
+  },
+  "bonus_per_level": {
+    "arma": {
+      "physical_attack": 1,
+      "accuracy": 0.5
+    },
+    "armadura": {
+      "physical_defense": 1,
+      "magic_defense": 0.5,
+      "evasion": 0.5
+    }
+  },
+  "use_rarity_multiplier": true,
+  "drop": {
+    "chest_chance": 0.08,
+    "min": 1,
+    "max": 1
+  }
+}

@@ -2,6 +2,7 @@
 var fs = require('fs'),
     path = require('path'),
     Metrics = require('./metrics'),
+    Items = require('../items'),
     Auth = require('../auth'),
     Admin = require('../admin'),
     Persistence = require('../persistence');
@@ -121,8 +122,25 @@ function main(config) {
             _.each(world.players, function(player) {
                 if(!player.account || String(player.account.id) !== String(userId)) { return; }
                 if(patch.name) { player.name = patch.name; }
-                if(patch.armor) { player.equipArmor(patch.armor); }
-                if(patch.weapon) { player.equipWeapon(patch.weapon); }
+                if(patch.inventory) { player.inventory = Items.normalizeInventory(patch.inventory); }
+                if(patch.armor) {
+                    player.equipArmor(patch.armor,
+                        patch.armor_uid !== undefined ? patch.armor_uid : null,
+                        patch.armor_upgrade !== undefined ? patch.armor_upgrade : 0);
+                } else if(patch.armor_uid !== undefined || patch.armor_upgrade !== undefined) {
+                    player.equipArmor(player.armor,
+                        patch.armor_uid !== undefined ? patch.armor_uid : player.armorUid,
+                        patch.armor_upgrade !== undefined ? patch.armor_upgrade : player.armorUpgrade);
+                }
+                if(patch.weapon) {
+                    player.equipWeapon(patch.weapon,
+                        patch.weapon_uid !== undefined ? patch.weapon_uid : null,
+                        patch.weapon_upgrade !== undefined ? patch.weapon_upgrade : 0);
+                } else if(patch.weapon_uid !== undefined || patch.weapon_upgrade !== undefined) {
+                    player.equipWeapon(player.weapon,
+                        patch.weapon_uid !== undefined ? patch.weapon_uid : player.weaponUid,
+                        patch.weapon_upgrade !== undefined ? patch.weapon_upgrade : player.weaponUpgrade);
+                }
                 if(patch.hit_points) { player.hitPoints = Math.min(patch.hit_points, player.maxHitPoints || patch.hit_points); }
                 if(patch.mana !== undefined) { player.mana = patch.mana; }
                 if(patch.introSeen !== undefined) { player.introSeen = patch.introSeen; }

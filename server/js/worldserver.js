@@ -14,6 +14,8 @@ var cls = require("./lib/class"),
     Chest = require('./chest'),
     Messages = require('./message'),
     Progression = require('../progression'),
+    Persistence = require('../persistence'),
+    Upgrades = require('../upgrades'),
     Properties = require("./properties"),
     Utils = require("./utils"),
     Types = require("../shared/js/gametypes");
@@ -844,6 +846,18 @@ module.exports = World = cls.Class.extend({
         if(kind) {
             var item = this.addItemFromChest(kind, chest.x, chest.y);
             this.handleItemDespawn(item);
+        }
+
+        // Recompensa rara de exploração: Cristal da Evolução direto no
+        // inventário, validado inteiramente no servidor.
+        if(player && player.type === 'player') {
+            var reward = Upgrades.chestReward(player.inventory);
+            if(reward) {
+                player.inventory = reward.inventory;
+                Persistence.scheduleSave(player);
+                this.pushToPlayer(player, new Messages.Chat(player,
+                    'Você encontrou ' + reward.qty + ' Cristal da Evolução!'));
+            }
         }
     },
     
