@@ -282,7 +282,7 @@ O teste recria banco, perfil e cópia da extensão em
 
 - `documentation/test_etapa5.js`: **SUCESSO** (15 verificações) — atributos,
   poder de combate, administração, persistência e janela de atributos.
-- `documentation/test_etapa4.js`: **SUCESSO** (19 verificações) — catálogo
+- `documentation/test_etapa4.js`: **SUCESSO** (22 verificações) — catálogo
   administrativo, inventário, equipar/desequipar, introdução, nível/XP, auditoria,
   persistência, isolamento, abertura do inventário e XP por monstro. O teste foi
   atualizado para a nova regra: dois equipamentos iguais agora são instâncias
@@ -315,6 +315,8 @@ O teste recria banco, perfil e cópia da extensão em
 - Alterações commitadas e enviadas ao GitHub neste encerramento da Etapa 6.
 - **Auto-Deploy desabilitado.**
 - **Nada foi implantado no Render.** A implantação depende de autorização explícita.
+  Verificação após o push: o serviço de produção continuou na versão anterior e
+  `POST /api/upgrades/preview` respondeu `404`.
 - Contas temporárias de validação em produção (`ValE5A`/`ValE5B`) continuam
   existindo; limpeza opcional:
   `DELETE FROM users WHERE lower(username) IN ('vale5a','vale5b');`
